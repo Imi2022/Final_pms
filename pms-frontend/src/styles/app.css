@@ -1,0 +1,601 @@
+/* ===========================
+   RESET & BASE STYLES
+=========================== */
+@import "slick-carousel/slick/slick.css";
+@import "slick-carousel/slick/slick-theme.css";
+
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #ffff;
+    color: rgba(0, 8, 10, 0.582);
+}
+
+
+/* ===========================
+   LAYOUT CONTAINER
+=========================== */
+
+.container {
+    display: flex;
+    min-height: 200vh;
+    gap: 5px;
+    padding: 30px;
+    background-color: hwb(216 94% 4%);
+}
+
+
+/* ===========================
+   LEFT COLUMN: LOGO + SIDEBAR
+=========================== */
+
+.layout-left {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+}
+/* Logo container (top-left) */
+
+/* Sidebar below logo */
+/* ===========================
+   LEFT COLUMN: LOGO + SIDEBAR
+=========================== */
+
+/* Sidebar container */
+.sidebar {
+    width: 200px;
+    background-color: #ffffff; /* white background */
+    color: #000; /* black text */
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    border-radius: 0 0 0 12px;
+    height: 100%;
+    overflow-y: auto;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1); /* soft shadow */
+}
+
+/* Sidebar logo */
+.sidebar-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px 0;
+    background-color: #ffffff; /* match sidebar */
+    border-bottom: 1px solid #e0e0e0; /* soft divider */
+    margin-bottom: 15px;
+}
+
+.sidebar-logo img {
+    width: 100px;
+    height: auto;
+    border-radius: 8px;
+}
+
+/* Sidebar links */
+.sidebar h2 {
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 25px;
+    text-align: left;
+}
+
+.sidebar a {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+}
+
+/* Sidebar menu */
+.sidebar ul {
+    list-style: none;
+    padding: 0;
+}
+
+.sidebar ul li {
+    background-color: rgba(0, 0, 0, 0.03); /* very light gray */
+    padding: 12px 20px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-weight: 600;
+    text-align: left;
+    color: #000;
+}
+
+.sidebar ul li:hover {
+    background-color: #f0f0f0; /* light gray hover */
+    transform: translateX(5px);
+    color: #000;
+}
+
+/* Custom scrollbar for modern look */
+.sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sidebar::-webkit-scrollbar-track {
+    background: #f5f5f5;
+    border-radius: 3px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+    background: #c0c0c0;
+    border-radius: 3px;
+}
+
+.sidebar::-webkit-scrollbar-thumb:hover {
+    background: #a0a0a0;
+}
+
+
+/* ===========================
+   MAIN CONTENT
+=========================== */
+
+.main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background-color: hsl(210, 20%, 98%);
+    gap: 5px;
+}
+
+
+/* ===========================
+   TOPBAR
+=========================== */
+
+.topbar {
+    height: 60px;
+    background-color: hsl(0, 5%, 92%);
+    border-radius: 0 12px 12px 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    display: flex;
+    align-items: left;
+    justify-content: space-between;
+    padding: 0 20px;
+}
+
+.topbar-left,
+.topbar-right {
+    display: flex;
+    align-items: left;
+    gap: 15px;
+}
+
+.toggle-btn,
+.notification-btn,
+.logout-btn {
+    padding: 6px 6px;
+    cursor: pointer;
+    background-color: hsl(212, 94%, 51%);
+    border: none;
+    color: #fff;
+    border-radius: 50px;
+    transition: background-color 0.3s ease;
+}
+
+.toggle-btn:hover,
+.notification-btn:hover,
+.logout-btn:hover {
+    background-color: hsl(212, 65%, 58%);
+}
+
+.topbar-right button+button {
+    margin-left: 15px;
+}
+
+
+/* ===========================
+   PROFILE DROPDOWN
+=========================== */
+
+.profile-container {
+    position: relative;
+    cursor: pointer;
+}
+
+.profile-pic {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid hsl(212, 65%, 68%);
+}
+
+.profile-menu {
+    position: absolute;
+    top: 50px;
+    right: 0;
+    background-color: #fff;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    display: flex;
+    flex-direction: column;
+    min-width: 120px;
+    z-index: 100;
+}
+
+.profile-menu-item {
+    padding: 10px 15px;
+    background: none;
+    border: none;
+    text-align: left;
+    width: 100%;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.profile-menu-item:hover {
+    background-color: hsl(210, 20%, 95%);
+}
+
+
+/* ===========================
+   DASHBOARD
+=========================== */
+
+.dashboard {
+    padding: 20px;
+    flex: 1;
+}
+
+
+/* Cards container */
+
+.cards {
+    display: flex;
+    flex-wrap: wrap;
+    /* allow cards to wrap to new rows */
+    gap: 10px;
+    /* spacing between cards */
+    margin-top: 20px;
+    justify-content: center;
+    /* center cards horizontally */
+    align-items: flex-start;
+    /* align card tops */
+}
+
+
+/* Individual card */
+
+.card {
+    background-color: oklch(93.488% 0.00412 285.94);
+    flex: 1 1 250px;
+    /* grow/shrink and base width */
+    max-width: 300px;
+    /* optional, limits card size */
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0px 2px 6px rgba(43, 42, 42, 0.1);
+    transition: transform 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+}
+
+.card h3 {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.card p {
+    font-size: 24px;
+    margin-top: 10px;
+}
+
+
+/* ===========================
+   FORM OVERLAY (Right Slide)
+=========================== */
+
+.form-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(0, 0, 0, 0.2);
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-start;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease-in-out;
+}
+
+.form-overlay.show {
+    opacity: 1;
+    pointer-events: all;
+}
+
+.form-sidebar {
+    width: 320px;
+    max-width: 90%;
+    background-color: #fff;
+    padding: 25px;
+    margin: 20px;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transform: translateX(120%);
+    transition: transform 0.3s ease-in-out;
+}
+
+.form-sidebar.show {
+    transform: translateX(0);
+}
+
+.form-sidebar input,
+.form-sidebar select {
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.form-sidebar button {
+    padding: 10px 15px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background-color: hsl(212, 65%, 68%);
+    color: #fff;
+    font-weight: 500;
+    transition: background-color 0.2s ease;
+}
+
+.form-sidebar button:hover {
+    background-color: hwb(210 77% 18%);
+}
+
+
+/* ===========================
+   RESPONSIVE DESIGN
+=========================== */
+
+@media (max-width: 768px) {
+    .container {
+        flex-direction: column;
+    }
+    .layout-left {
+        flex-direction: row;
+    }
+    .sidebar {
+        position: fixed;
+        top: 60px;
+        left: 0;
+        height: calc(100% - 60px);
+        z-index: 1000;
+        border-radius: 0;
+        width: 150px;
+        transition: transform 0.3s ease;
+    }
+    .sidebar.open {
+        transform: translateX(0);
+    }
+    .sidebar.closed {
+        transform: translateX(-100%);
+    }
+    .cards {
+        flex-direction: column;
+        /* stack cards vertically */
+        align-items: center;
+        /* center cards horizontally */
+    }
+    .form-sidebar {
+        width: 90%;
+        margin: 10px;
+    }
+    .chart-container {
+        background-color: #fff;
+        border-radius: 12px;
+        padding: 20px;
+        margin-top: 30px;
+        box-shadow: 0px 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    .chart-container h2 {
+        margin-bottom: 15px;
+        font-size: 18px;
+        color: #333;
+        text-align: left;
+    }
+}
+
+
+/* ===========================
+   REPORTS PAGE
+=========================== */
+
+
+/* Container for Reports page */
+
+.reports-container {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+
+/* Summary Cards (top row) */
+
+.reports-summary-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: center;
+}
+
+.reports-summary-card {
+    background-color: #377ad1;
+    flex: 1 1 200px;
+    max-width: 250px;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    text-align: center;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.reports-summary-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+
+.reports-summary-card h3 {
+    font-size: 16px;
+    font-weight: 600;
+    color: hsl(0, 13%, 92%);
+    margin-bottom: 10px;
+}
+
+.reports-summary-card p {
+    font-size: 28px;
+    font-weight: bold;
+}
+
+
+/* Filters */
+
+.reports-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    background-color: white;
+    padding: 15px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    align-items: center;
+}
+
+.reports-filters select,
+.reports-filters button {
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+}
+
+.reports-filters button {
+    background-color: hsl(212, 65%, 68%);
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.reports-filters button:hover {
+    background-color: hsl(145, 85%, 60%);
+}
+
+
+/* Charts */
+
+.reports-charts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: center;
+}
+
+.reports-chart-card {
+    background-color: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    flex: 1 1 300px;
+    max-width: 600px;
+}
+
+
+/* Reports Lists */
+
+.reports-list-card {
+    background-color: #f9fafb;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.reports-list-card h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.reports-list-card ul {
+    list-style: disc inside;
+    color: #333;
+}
+
+.status-badge {
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-completed {
+    background-color: #d1fae5;
+    color: #047857;
+}
+
+.status-inprogress {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.status-pending {
+    background-color: #e5e7eb;
+    color: #374151;
+}
+
+
+/* PDF Download Button */
+
+.reports-download-btn {
+    padding: 10px 18px;
+    background-color: hsl(212, 65%, 68%);
+    color: #fff;
+    font-weight: 600;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.reports-download-btn:hover {
+    background-color: hsl(212, 65%, 58%);
+}
+
+
+/* Responsive */
+
+@media (max-width: 768px) {
+    .reports-summary-cards,
+    .reports-charts {
+        flex-direction: column;
+        align-items: center;
+    }
+    .reports-summary-card,
+    .reports-chart-card {
+        max-width: 90%;
+    }
+    .reports-filters {
+        flex-direction: column;
+        gap: 8px;
+    }
+}

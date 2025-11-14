@@ -1,0 +1,43 @@
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end; /* push to the right */
+  background-color: #ffffff;
+  padding: 10px 20px;
+  height: 60px;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+/* 🔍 Search Bar */
+.search-container {
+  display: flex;
+  align-items: center;
+  background: #f2f2f2;
+  border-radius: 20px;
+  padding: 5px 10px;
+  margin-right: 20px; /* space before notification */
+}
+
+.search-icon {
+  color: #777;
+  margin-right: 8px;
+}
+
+.search-input {
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  width: 180px;
+}
+
+/* 🔔 Notification Icon */
+.notification .bell-icon {
+  font-size: 20px;
+  color: #555;
+  cursor: pointer;
+}
+
+.notification .bell-icon:hover {
+  color: #007bff;
+}

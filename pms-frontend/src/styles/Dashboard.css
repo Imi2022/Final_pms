@@ -1,0 +1,167 @@
+@import "slick-carousel/slick/slick.css";
+@import "slick-carousel/slick/slick-theme.css";
+
+/* ===========================
+   DASHBOARD LAYOUT
+=========================== */
+/* Parent dashboard layout */
+.dashboard-layout {
+  display: flex;
+  flex-wrap: wrap;           /* allow cards to wrap to next line */
+  justify-content: center;   /* center cards horizontally */
+  align-items: flex-start;   /* align cards at top */
+  min-height: 100vh;
+  padding: 10px;             /* optional spacing inside container */
+  background-color: hsl(216, 33%, 97%);
+  gap: 10px;                 /* spacing between cards */
+}
+
+/* Card styling */
+.card {
+  flex-shrink: 0;            /* prevent shrinking in flex */
+  box-sizing: border-box;    /* include padding in width */
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  background-color: rgb(255, 255, 255);
+  padding: 20px;
+  min-height: 100px; 
+  ;
+  gap: 10px        
+}
+
+
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-main {
+  padding: 20px 40px;
+}
+
+.dashboard-main h2 {
+  margin-bottom: 25px;
+  color: #333;
+}
+
+/* ===========================
+   SUMMARY CARDS
+=========================== */
+.dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-bottom: 30px;
+   
+}
+
+.card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+}
+
+.card h3 {
+  font-size: 18px;
+  margin-bottom: 10px;
+  color: #555;
+}
+
+.card p {
+  font-size: 28px;
+  font-weight: bold;
+  color: #4CAF50;
+}
+
+/* ===========================
+   CHARTS CONTAINER
+=========================== */
+.dashboard-section {
+  display: flex;
+  gap: 30px;
+  flex-wrap: wrap;
+}
+
+.charts-container {
+  flex: 2;
+  min-width: 300px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 30px;
+}
+
+.chart-card {
+  background-color: #fff;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* ===========================
+   PROGRESS CAROUSEL
+=========================== */
+.progress-carousels {
+  flex: 1;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 100%;
+
+  width: 100%;
+  margin-top: 30px;
+}
+
+.progress-card {
+  background: #fff;
+  padding: 15px 20px;
+  border-radius: 12px;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+  text-align: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.progress-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+}
+
+/* Slick Carousel Overrides */
+.slick-slide > div {
+  display: flex;
+  justify-content: center;
+}
+
+/* ===========================
+   RESPONSIVE FIXES
+=========================== */
+@media (max-width: 992px) {
+  .dashboard-section {
+    flex-direction: column;
+  }
+
+  .charts-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .dashboard-main {
+    padding: 15px 20px;
+  }
+
+  .card p {
+    font-size: 24px;
+  }
+
+}
+
+
+
+/* Optional: spacing between carousel and charts */
+.charts-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 30px;
+  margin-top: 40px;
+}
