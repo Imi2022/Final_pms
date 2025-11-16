@@ -1,124 +1,108 @@
-const pool = require("../config/db");
+const pool = require('../config/db');
+const ActivityModel = require('../models/activityModel');
 
-// Helper: calculate project completion %
-const calculateProjectCompletion = async (project_id) => {
-    const result = await pool.query(
-        `SELECT CASE WHEN SUM(weight)=0 THEN 0
-                     ELSE ROUND(SUM(CASE WHEN status='completed' THEN weight ELSE 0 END)*100.0/SUM(weight),2)
-               END AS completion_percent
-         FROM activities
-         WHERE project_id=$1`,
-        [project_id]
-    );
-    return parseFloat(result.rows[0].completion_percent);
-};
-
-// ==============================
+// -----------------------------
 // GET all activities
-// ==============================
+// -----------------------------
 const getActivities = async (req, res) => {
     try {
-        const result = await pool.query(`SELECT * FROM activities ORDER BY activity_id ASC`);
-        res.json(result.rows);
+        const activities = await ActivityModel.getAllActivities();
+        res.json(activities);
     } catch (err) {
         console.error("Error fetching activities:", err.message);
         res.status(500).json({ error: "Server error while fetching activities" });
     }
 };
 
-// ==============================
-// GET activities by project_id
-// ==============================
-const getActivitiesByProject = async (req, res) => {
-    const { project_id } = req.params;
-    try {
-        const result = await pool.query(
-            `SELECT * FROM activities WHERE project_id = $1 ORDER BY activity_id ASC`,
-            [project_id]
-        );
-        res.json(result.rows);
-    } catch (err) {
-        console.error("Error fetching activities by project:", err.message);
-        res.status(500).json({ error: "Server error while fetching project activities" });
-    }
-};
-
-// ==============================
-// CREATE a new activity
-// ==============================
+// -----------------------------
+// CREATE activity
+// -----------------------------
 const createActivity = async (req, res) => {
-    try {
-        const { project_id, activity_name, start_date, end_date, status = "pending", weight = 1 } = req.body;
+  try {
+    if (!req.user?.id) return res.status(401).json({ error: "Unauthorized" });
+    const userId = req.user.id;
 
-        if (!project_id || !activity_name) {
-            return res.status(400).json({ error: "Project ID and activity name are required" });
-        }
+    const { project_id, activity_name, start_date, end_date, status = "pending", weight = 1 } = req.body;
 
-        const result = await pool.query(
-            `INSERT INTO activities (project_id, activity_name, start_date, end_date, status, weight)
-             VALUES ($1, $2, $3, $4, $5, $6)
-             RETURNING *`,
-            [project_id, activity_name, start_date, end_date, status, weight]
-        );
+    if (!project_id || !activity_name || !start_date || !end_date)
+      return res.status(400).json({ error: "All required fields must be filled" });
 
-        const activity = result.rows[0];
-        const completion_percent = await calculateProjectCompletion(project_id);
+    // Create activity in DB
+    const activity = await ActivityModel.createActivity(
+      project_id,
+      activity_name,
+      start_date,
+      end_date,
+      status,
+      weight
+    );
 
-        res.status(201).json({ activity, completion_percent });
-    } catch (err) {
-        console.error("Error creating activity:", err.message);
-        res.status(500).json({ error: "Server error while creating activity" });
-    }
+    const completion_percent = await ActivityModel.calculateProjectCompletion(project_id);
+
+    res.status(201).json({ activity, completion_percent });
+
+  } catch (err) {
+    console.error("Error creating activity:", err.message);
+    res.status(500).json({ error: "Server error while creating activity" });
+  }
 };
 
-// ==============================
-// UPDATE an activity
-// ==============================
-const updateActivity = async (req, res) => {
-    const { activity_id } = req.params;
-    const { activity_name, start_date, end_date, status, weight } = req.body;
 
+// -----------------------------
+// UPDATE activity
+// -----------------------------
+const updateActivity = async (req, res) => {
     try {
-        const result = await pool.query(
-            `UPDATE activities
-             SET activity_name=$1, start_date=$2, end_date=$3, status=$4, weight=$5, updated_at=NOW()
-             WHERE activity_id=$6
-             RETURNING *`,
-            [activity_name, start_date, end_date, status, weight, activity_id]
+        if (!req.user || !req.user.id) return res.status(401).json({ error: "Unauthorized" });
+        const userId = req.user.id;
+
+        const { activity_id } = req.params;
+        const { activity_name, start_date, end_date, status, weight } = req.body;
+
+        const activityResult = await pool.query(`
+            SELECT a.*, p.manager AS project_manager
+            FROM activities a
+            JOIN projects p ON a.project_id = p.project_id
+            WHERE a.activity_id=$1
+        `, [activity_id]);
+
+        if (!activityResult.rows.length) return res.status(404).json({ error: "Activity not found" });
+
+        const activity = activityResult.rows[0];
+
+        const allowedStatus = (userId === activity.project_manager) ? status : activity.status;
+        const allowedWeight = (userId === activity.project_manager) ? weight : activity.weight;
+
+        const updatedActivity = await ActivityModel.updateActivity(
+            activity_id,
+            activity_name || activity.activity_name,
+            start_date || activity.start_date,
+            end_date || activity.end_date,
+            allowedStatus,
+            allowedWeight
         );
 
-        if (!result.rows.length) {
-            return res.status(404).json({ error: "Activity not found" });
-        }
+        const completion_percent = await ActivityModel.calculateProjectCompletion(updatedActivity.project_id);
 
-        const activity = result.rows[0];
-        const completion_percent = await calculateProjectCompletion(activity.project_id);
-
-        res.json({ activity, completion_percent });
+        res.json({ activity: updatedActivity, completion_percent });
     } catch (err) {
         console.error("Error updating activity:", err.message);
         res.status(500).json({ error: "Server error while updating activity" });
     }
 };
 
-// ==============================
-// DELETE an activity
-// ==============================
+// -----------------------------
+// DELETE activity
+// -----------------------------
 const deleteActivity = async (req, res) => {
-    const { activity_id } = req.params;
-
     try {
-        const result = await pool.query(
-            `DELETE FROM activities WHERE activity_id=$1 RETURNING *`,
-            [activity_id]
-        );
+        if (!req.user || !req.user.id) return res.status(401).json({ error: "Unauthorized" });
+        const { activity_id } = req.params;
 
-        if (!result.rows.length) {
-            return res.status(404).json({ error: "Activity not found" });
-        }
+        const activity = await ActivityModel.deleteActivity(activity_id);
+        if (!activity) return res.status(404).json({ error: "Activity not found" });
 
-        const activity = result.rows[0];
-        const completion_percent = await calculateProjectCompletion(activity.project_id);
+        const completion_percent = await ActivityModel.calculateProjectCompletion(activity.project_id);
 
         res.json({ message: "Activity deleted successfully", activity, completion_percent });
     } catch (err) {
@@ -129,8 +113,7 @@ const deleteActivity = async (req, res) => {
 
 module.exports = {
     getActivities,
-    getActivitiesByProject,
     createActivity,
     updateActivity,
-    deleteActivity,
+    deleteActivity
 };

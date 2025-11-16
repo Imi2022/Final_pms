@@ -1,18 +1,30 @@
-const express = require("express");
+// routes/activitiesRoutes.js
+const express = require('express');
 const router = express.Router();
 const {
-    getActivities,
-    getActivitiesByProject,
-    createActivity,
-    updateActivity,
-    deleteActivity,
-} = require("../controllers/activitiesController");
+  getActivities,
+  createActivity,
+  updateActivity,
+  deleteActivity
+} = require('../controllers/activitiesController');
 
-router.get("/", getActivities);
-router.get("/project/:project_id", getActivitiesByProject);
-router.post("/", createActivity);
-router.put("/:activity_id", updateActivity);
-router.delete("/:activity_id", deleteActivity);
+// Optional: auth middleware
+const { authenticate } = require('../middleware/authMiddleware');
 
+// -----------------------------
+// ROUTES
+// -----------------------------
+
+// GET all activities (public or protected)
+router.get('/', getActivities);
+
+// CREATE new activity (protected)
+router.post('/', authenticate, createActivity);
+
+// UPDATE activity by ID (protected)
+router.put('/:activity_id', authenticate, updateActivity);
+
+// DELETE activity by ID (protected)
+router.delete('/:activity_id', authenticate, deleteActivity);
 
 module.exports = router;

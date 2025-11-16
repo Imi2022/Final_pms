@@ -66,7 +66,6 @@ const Users = () => {
         } else if (editId && res.data) {
           setUsers((prev) => prev.map((u) => (u.id === editId ? res.data : u)));
         }
-
         resetForm();
       }
     } catch (err) {

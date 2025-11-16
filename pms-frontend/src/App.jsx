@@ -40,34 +40,34 @@ function App() {
 
     const handleToggleSidebar = () => setIsSidebarOpen((prev) => !prev);
 
-    // Define all routes with their components and allowed roles
+    // ✅ Include SUPER_ADMIN in all protected routes
     const routesConfig = [
         { path: "/login", element: <Login />, public: true },
-        { path: "/", element: <Dashboard />, allowedRoles: [ROLES.ADMIN, ROLES.USER] },
-        { path: "/projects", element: <Projects />, allowedRoles: [ROLES.ADMIN, ROLES.USER] },
-        { path: "/tasks", element: <Tasks />, allowedRoles: [ROLES.ADMIN, ROLES.USER] },
-        { path: "/planning/activity", element: <Activity />, allowedRoles: [ROLES.ADMIN, ROLES.USER] },
-        { path: "/planning/resource/material", element: <Material />, allowedRoles: [ROLES.ADMIN, ROLES.USER] },
-        { path: "/planning/resource/human-resource", element: <HumanResource />, allowedRoles: [ROLES.ADMIN, ROLES.USER] },
-        { path: "/reports", element: <Reports />, allowedRoles: [ROLES.ADMIN] },
-        { path: "/settings", element: <Settings />, allowedRoles: [ROLES.ADMIN] },
-        { path: "/documents", element: <DocumentManagement />, allowedRoles: [ROLES.ADMIN, ROLES.USER] },
-        { path: "/users", element: <Users />, allowedRoles: [ROLES.ADMIN] },
-        { path: "/roles", element: <Roles />, allowedRoles: [ROLES.ADMIN] },
-        { path: "/permissions", element: <Permissions />, allowedRoles: [ROLES.ADMIN] },
+        { path: "/", element: <Dashboard />, allowedRoles: [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.USER] },
+        { path: "/projects", element: <Projects />, allowedRoles: [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.USER] },
+        { path: "/tasks", element: <Tasks />, allowedRoles: [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.USER] },
+        { path: "/planning/activity", element: <Activity />, allowedRoles: [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.USER] },
+        { path: "/planning/resource/material", element: <Material />, allowedRoles: [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.USER] },
+        { path: "/planning/resource/human-resource", element: <HumanResource />, allowedRoles: [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.USER] },
+        { path: "/reports", element: <Reports />, allowedRoles: [ROLES.SUPER_ADMIN, ROLES.ADMIN] },
+        { path: "/settings", element: <Settings />, allowedRoles: [ROLES.SUPER_ADMIN, ROLES.ADMIN] },
+        { path: "/documents", element: <DocumentManagement />, allowedRoles: [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.USER] },
+        { path: "/users", element: <Users />, allowedRoles: [ROLES.SUPER_ADMIN, ROLES.ADMIN] },
+        { path: "/roles", element: <Roles />, allowedRoles: [ROLES.SUPER_ADMIN, ROLES.ADMIN] },
+        { path: "/permissions", element: <Permissions />, allowedRoles: [ROLES.SUPER_ADMIN, ROLES.ADMIN] },
     ];
 
     return (
         <Router>
             <div className="container">
-                {/* Left column: Sidebar only */}
+                {/* Sidebar */}
                 {currentUser && (
                     <div className="layout-left">
                         <Sidebar isOpen={isSidebarOpen} />
                     </div>
                 )}
 
-                {/* Right column: Topbar + Main content */}
+                {/* Topbar + Main content */}
                 <div className="main">
                     {currentUser && (
                         <Topbar
@@ -80,10 +80,8 @@ function App() {
                         <Routes>
                             {routesConfig.map((route, idx) => {
                                 if (route.public) {
-                                    // Public route
                                     return <Route key={idx} path={route.path} element={route.element} />;
                                 } else {
-                                    // Protected route
                                     return (
                                         <Route
                                             key={idx}

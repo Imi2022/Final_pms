@@ -1,297 +1,301 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useState } from "react";
 import { DataContext } from "../context/DataContext";
+import { Swiper, SwiperSlide } from "swiper/react";
+import { Navigation, Pagination, Autoplay } from "swiper/modules";
+import "swiper/css";
+import "swiper/css/navigation";
+import "swiper/css/pagination";
+import { FaProjectDiagram, FaTasks, FaClipboardList, FaUsers } from "react-icons/fa"; 
+
 import {
-  BarChart,
-  Bar,
-  PieChart,
-  Pie,
-  Cell,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from "recharts";
-import Slider from "react-slick";
-import "../styles/Dashboard.css";
-import "../styles/ProgressCarousel.css";
+  Grid,
+  Card,
+  CardContent,
+  Typography,
+  Table,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableBody,
+  Switch,
+  FormControlLabel,
+} from "@mui/material";
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 
-function Dashboard() {
-  const { users, projects, tasks } = useContext(DataContext);
+export default function Dashboard() {
+  const { projects, activities, users } = useContext(DataContext);
+  const [darkMode, setDarkMode] = useState(false);
 
-  const [counts, setCounts] = useState({ users: 0, projects: 0, tasks: 0 });
-  const [taskStatusData, setTaskStatusData] = useState([]);
+  const toggleTheme = () => setDarkMode(!darkMode);
 
-  useEffect(() => {
-    setCounts({
-      users: users.length,
-      projects: projects.length,
-      tasks: tasks.length,
+  // ===============================
+  // Helper: Calculate project completion based on weighted activities
+  // ===============================
+  const calculateProjectCompletion = (projectId) => {
+    const projectActivities = activities.filter((a) => a.project_id === projectId);
+    if (!projectActivities.length) return 0;
+
+    let totalWeight = 0;
+    projectActivities.forEach((a) => {
+      const weight = a.weight ?? 0;
+      const completedPercent = a.status.toLowerCase() === "completed" ? weight : 0;
+      totalWeight += completedPercent;
     });
 
-    const completed = tasks.filter((t) => t.status === "completed").length;
-    const pending = tasks.filter((t) => t.status !== "completed").length;
+    return Math.min(totalWeight, 100); // Cap at 100%
+  };
 
-    setTaskStatusData([
-      { name: "Completed", value: completed },
-      { name: "Pending", value: pending },
-    ]);
-  }, [users, projects, tasks]);
+  // ===============================
+  // Counts for summary cards
+  // ===============================
+  const counts = {
+    projects: projects.length,
+    tasks: activities.length,
+    users: users?.length || 0,
+  };
 
-  const COLORS = ["#00c49f", "#ff8042"];
-
-  // Prepare project progress for carousel
-  const projectProgress = projects.map((p) => {
-    const totalTasks = tasks.filter((t) => t.projectId === p.project_id).length;
-    const completedTasks = tasks.filter(
-      (t) => t.projectId === p.project_id && t.status === "completed"
-    ).length;
-    const percentDone = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
-
+  // ===============================
+  // Prepare chart data with calculated progress
+  // ===============================
+  const chartData = projects.map((p) => {
+    const completion = calculateProjectCompletion(p.project_id);
     return {
-      id: p.project_id,
       name: p.title,
-      percentDone,
+      progress: completion,
+      status: completion === 100 ? "completed" : "in-progress",
     };
   });
 
-  const carouselSettings = {
-    dots: true,
-    infinite: projectProgress.length > 1,
-    speed: 500,
-    slidesToShow: 1, // one project per slide
-    slidesToScroll: 1,
-    arrows: true,
+  const getProgressColor = (value, status) => {
+    if (status.toLowerCase() === "completed") return "#10B981"; // Green
+    if (status.toLowerCase() === "in-progress") return "#2563EB"; // Blue
+    if (status.toLowerCase() === "delayed") return "#f44336"; // Red
+    return "#9CA3AF"; // Gray
+  };
+
+  const getStatusColor = (status) => {
+    switch (status.toLowerCase()) {
+      case "completed":
+        return "#4caf50";
+      case "in progress":
+        return "#ff9800";
+      case "delayed":
+        return "#f44336";
+      default:
+        return darkMode ? "#fff" : "#000";
+    }
   };
 
   return (
     <div
-      className="dashboard-layout"
       style={{
+        padding: "10px",
+        maxWidth: "1600px",
+        margin: "0 auto",
+        background: darkMode ? "#121212" : "#f5f5f5",
+        minHeight: "100vh",
+        boxSizing: "border-box",
         display: "flex",
         flexDirection: "column",
-        minHeight: "100vh",
-        background: "#f9f9f9",
-        padding: 10,
       }}
     >
-      {/* Sticky Header */}
-      <div
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 100,
-          backgroundColor: "#f9f9f9",
-          padding: "20px",
-          borderBottom: "1px solid #ddd",
-        }}
-      >
-        <h2 style={{ margin: 0 }}>Dashboard Overview</h2>
-      </div>
+      {/* Dark Mode Toggle */}
+      <FormControlLabel
+        control={<Switch checked={darkMode} onChange={toggleTheme} />}
+        label="Dark Mode"
+        style={{ marginBottom: "20px" }}
+      />
 
-      {/* Scrollable Content */}
-      <div
-        style={{
-          flex: 1,
-          overflowY: "auto",
-          padding: "20px",
-        }}
+ {/* Project Dashboard on the right */}
+      <Typography
+        variant="h5"
+        color={darkMode ? "#fff" : "#000"}
+        textAlign="center"
       >
-        {/* Summary Cards + Carousel */}
-        <div
-          style={{
-            display: "flex",
-            gap: "20px",
-            marginBottom: "20px",
-            alignItems: "flex-start",
-            flexWrap: "wrap",
-          }}
+        Projects 
+      </Typography>
+
+      {/* Swiper Carousel */}
+      <div style={{ overflow: "hidden", borderRadius: "8px", marginBottom: "30px" }}>
+        <Swiper
+          modules={[Navigation, Pagination, Autoplay]}
+          navigation
+          pagination={{ clickable: true }}
+          autoplay={{ delay: 3000 }}
+          spaceBetween={20}
+          slidesPerView={1}
         >
-          {/* Summary Cards */}
-          <div
-            style={{
-              display: "flex",
-              gap: "20px",
-              flexWrap: "wrap",
-              flex: "1",
-            }}
-          >
-            {[
-              { label: "Total Projects", value: counts.projects },
-              { label: "Total Tasks", value: counts.tasks },
-              { label: "Total Users", value: counts.users },
-            ].map((item, idx) => (
+          {chartData.map((project, idx) => (
+            <SwiperSlide key={idx}>
               <div
-                key={idx}
-                className="card"
                 style={{
-                  flex: "0 0 150px",
-                  padding: "20px",
-                  borderRadius: "12px",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-                  backgroundColor: "#fff",
+                  background: "#1976d2",
+                  color: "#fff",
+                  padding: "30px 20px",
                   textAlign: "center",
+                  borderRadius: "8px",
                 }}
               >
-                <h3>{item.label}</h3>
-                <p style={{ fontSize: "1.5rem", margin: 0 }}>{item.value}</p>
+                <Typography variant="h5" style={{ fontWeight: 700 }}>
+                  {project.name} : {project.progress}%
+                </Typography>
+                <Typography>Status: {project.status}</Typography>
               </div>
-            ))}
-          </div>
-
-          {/* Progress Carousel: one project per slide */}
-          <div
-            className="card"
-            style={{
-              flex: "2",
-              minWidth: "300px",
-              padding: "20px",
-              borderRadius: "12px",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-              backgroundColor: "#fff",
-              display: "flex",
-              flexDirection: "column",
-            }}
-          >
-            <h3 style={{ marginBottom: "15px" }}>Project Progress</h3>
-            <Slider {...carouselSettings}>
-              {projectProgress.map((proj) => (
-                <div
-                  key={proj.id}
-                  className="carousel-card"
-                  style={{
-                    minHeight: "150px",
-                    padding: "20px",
-                    borderRadius: "12px",
-                    backgroundColor: "#f5f5f5",
-                    boxShadow: "0 4px 8px rgba(0,0,0,0.1)",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "center",
-                    alignItems: "center",
-                  }}
-                >
-                  <h4
-                    style={{
-                      marginBottom: "15px",
-                      textAlign: "center",
-                      whiteSpace: "normal",
-                      wordBreak: "break-word",
-                    }}
-                  >
-                    {proj.name}
-                  </h4>
-                  <div
-                    style={{
-                      width: "80%",
-                      height: "20px",
-                      borderRadius: "10px",
-                      background: "#ddd",
-                      overflow: "hidden",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: `${proj.percentDone}%`,
-                        height: "100%",
-                        background: "#00c49f",
-                        transition: "width 0.5s",
-                      }}
-                    />
-                  </div>
-                  <p style={{ marginTop: "10px" }}>{proj.percentDone}% done</p>
-                </div>
-              ))}
-            </Slider>
-          </div>
-        </div>
-
-        {/* Charts Section */}
-        <div
-          style={{
-            display: "flex",
-            gap: "20px",
-            flexWrap: "wrap",
-            marginTop: "20px",
-          }}
-        >
-          {/* Current Stats Bar Chart */}
-          <div
-            className="chart-card"
-            style={{
-              flex: "1 1 300px",
-              minWidth: "280px",
-              padding: "20px",
-              borderRadius: "12px",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-              backgroundColor: "#fff",
-            }}
-          >
-            <h4>Current Stats</h4>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart
-                data={[
-                  {
-                    name: "Current",
-                    Projects: counts.projects,
-                    Tasks: counts.tasks,
-                    Users: counts.users,
-                  },
-                ]}
-              >
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis allowDecimals={false} />
-                <Tooltip />
-                <Legend />
-                <Bar dataKey="Projects" fill="#007bff" />
-                <Bar dataKey="Tasks" fill="#00c49f" />
-                <Bar dataKey="Users" fill="#ff7300" />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Task Status Pie Chart */}
-          <div
-            className="chart-card"
-            style={{
-              flex: "1 1 300px",
-              minWidth: "280px",
-              padding: "20px",
-              borderRadius: "12px",
-              boxShadow: "0 4px 12px rgba(0,0,0,0.1)",
-              backgroundColor: "#fff",
-            }}
-          >
-            <h4>Task Status</h4>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={taskStatusData}
-                  dataKey="value"
-                  nameKey="name"
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={100}
-                  label
-                >
-                  {taskStatusData.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={COLORS[index % COLORS.length]}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+            </SwiperSlide>
+          ))}
+        </Swiper>
       </div>
+
+      {/* Summary Cards */}
+      <Grid container spacing={2} marginBottom={4}>
+  {[
+    {
+      label: "Total Projects",
+      value: counts.projects,
+      icon: <FaProjectDiagram size={30} />,
+      color: "#2563EB", // Blue
+    },
+    {
+      label: "Total Activities",
+      value: activities.length,
+      icon: <FaTasks size={30} />,
+      color: "#10B981", // Green
+    },
+    {
+      label: "Total Tasks",
+      value: counts.tasks,
+      icon: <FaClipboardList size={30} />,
+      color: "#F59E0B", // Amber
+    },
+    {
+      label: "Total Users",
+      value: counts.users,
+      icon: <FaUsers size={30} />,
+      color: "#EF4444", // Red
+    },
+  ].map((item, idx) => (
+    <Grid item key={idx} xs={12} sm={3}>
+      <Card
+        style={{
+          backgroundColor: darkMode ? "#1e1e1e" : "#fff",
+          color: darkMode ? "#fff" : "#000",
+          textAlign: "center",
+          padding: "10px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "10px",
+          borderTop: `5px solid ${item.color}`, // colored top border
+        }}
+      >
+        <div style={{ color: item.color }}>{item.icon}</div>
+        <Typography variant="h6">{item.label}</Typography>
+        <Typography variant="h4">{item.value}</Typography>
+      </Card>
+    </Grid>
+  ))}
+</Grid>
+
+      {/* Line Chart */}
+      <Card style={{ marginBottom: "30px", backgroundColor: darkMode ? "#1e1e1e" : "#fff" }}>
+        <CardContent>
+          <Typography variant="h6" gutterBottom color={darkMode ? "#fff" : "#000"}>
+            Project Progress Overview
+          </Typography>
+          <ResponsiveContainer width="100%" height={300}>
+            <LineChart data={chartData}>
+              <XAxis dataKey="name" stroke={darkMode ? "#fff" : "#000"} />
+              <YAxis stroke={darkMode ? "#fff" : "#000"} domain={[0, 100]} />
+              <Tooltip
+                formatter={(value) => [`${value}%`, "Progress"]}
+                contentStyle={{
+                  backgroundColor: darkMode ? "#333" : "#fff",
+                  color: darkMode ? "#fff" : "#000",
+                }}
+              />
+              <Line
+                type="monotone"
+                dataKey="progress"
+                stroke="#2563EB"
+                strokeWidth={3}
+                dot={(props) => {
+                  const { cx, cy, payload } = props;
+                  return (
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={6}
+                      stroke="#fff"
+                      strokeWidth={2}
+                      fill={getProgressColor(payload.progress, payload.status)}
+                    />
+                  );
+                }}
+                activeDot={(props) => {
+                  const { cx, cy, payload } = props;
+                  return (
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={8}
+                      stroke="#fff"
+                      strokeWidth={2}
+                      fill={getProgressColor(payload.progress, payload.status)}
+                    />
+                  );
+                }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
+
+      {/* Activity Table */}
+      <Card
+        style={{
+          backgroundColor: darkMode ? "#1e1e1e" : "#fff",
+          minHeight: "200px",
+          marginBottom: "20px",
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        <CardContent style={{ flex: 1 }}>
+          <Typography variant="h6" gutterBottom color={darkMode ? "#fff" : "#000"}>
+            Activities
+          </Typography>
+          <div style={{ overflowX: "auto", overflowY: "visible" }}>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell style={{ color: darkMode ? "#fff" : "#000" }}>Name</TableCell>
+                  <TableCell style={{ color: darkMode ? "#fff" : "#000" }}>Status</TableCell>
+                  <TableCell style={{ color: darkMode ? "#fff" : "#000" }}>Start Date</TableCell>
+                  <TableCell style={{ color: darkMode ? "#fff" : "#000" }}>End Date</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {activities.map((activity, idx) => (
+                  <TableRow key={idx} style={{ backgroundColor: darkMode ? "#333" : "#fff" }}>
+                    <TableCell style={{ color: darkMode ? "#fff" : "#000" }}>
+                      {activity.activity_name}
+                    </TableCell>
+                    <TableCell style={{ color: getStatusColor(activity.status) }}>
+                      {activity.status}
+                    </TableCell>
+                    <TableCell style={{ color: darkMode ? "#fff" : "#000" }}>
+                      {activity.start_date}
+                    </TableCell>
+                    <TableCell style={{ color: darkMode ? "#fff" : "#000" }}>
+                      {activity.end_date}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
-
-export default Dashboard;

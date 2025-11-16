@@ -1,28 +1,24 @@
-// src/components/ProtectedRoute.js
 import React, { useContext } from "react";
 import { Navigate } from "react-router-dom";
 import { DataContext } from "../context/DataContext";
 
-function ProtectedRoute({ allowedRoles, children }) {
-    const { currentUser } = useContext(DataContext);
+export default function ProtectedRoute({ children, roles }) {
+  const { currentUser } = useContext(DataContext);
 
-    // 1️⃣ Redirect to login if not logged in
-    if (!currentUser) {
-        return <Navigate to="/login" replace />;
-    }
+  // 1️⃣ Context not loaded yet → prevent undefined errors
+  if (currentUser === undefined) return null;
 
-    // 2️⃣ Redirect to home or show access denied if role not allowed
-    if (!allowedRoles.includes(currentUser.role)) {
-        return (
-            <div style={{ padding: "40px", textAlign: "left" }}>
-                <h2>Access Denied</h2>
-                <p>You do not have permission to view this page.</p>
-            </div>
-        );
-    }
+  // 2️⃣ Not logged in
+  if (!currentUser) return <Navigate to="/login" replace />;
 
-    // 3️⃣ Render the protected content
-    return children;
+  // 3️⃣ Missing roles → allow everything
+  if (!roles) return children;
+
+  // 4️⃣ Role check
+  if (!roles.includes(currentUser.role)) {
+    return <Navigate to="/unauthorized" replace />;
+  }
+
+  // 5️⃣ Success
+  return children;
 }
-
-export default ProtectedRoute;

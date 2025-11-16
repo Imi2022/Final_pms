@@ -1,8 +1,16 @@
 import React, { useContext, useEffect, useState } from "react";
 import { DataContext } from "../../context/DataContext";
 
-function Activities({ currentUserId }) {
-  const { projects, setProjects, activities, setActivities } = useContext(DataContext);
+function Activities() {
+  const {
+    projects,
+    setProjects,
+    activities,
+    setActivities,
+    addActivity,
+    updateActivity,
+    deleteActivity,
+  } = useContext(DataContext);
 
   const [formData, setFormData] = useState({
     project_id: "",
@@ -16,25 +24,27 @@ function Activities({ currentUserId }) {
   const [editId, setEditId] = useState(null);
   const [showForm, setShowForm] = useState(false);
 
-  // Fetch activities on mount
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const res = await fetch("http://localhost:5000/api/activities");
-        const data = await res.json();
-        if (!data.error) setActivities(data);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-    fetchData();
-  }, [setActivities]);
-
+  // --------------------------
+  // Form Handlers
+  // --------------------------
   const handleChange = (e) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
 
+  const resetForm = () => {
+    setFormData({
+      project_id: "",
+      activity_name: "",
+      start_date: "",
+      end_date: "",
+      status: "pending",
+      weight: 1,
+    });
+    setEditId(null);
+    setShowForm(false);
+  };
+
   // --------------------------
-  // Calculate project status based on activities
+  // Project Status Calculation
   // --------------------------
   const calculateProjectStatus = (project_id, updatedActivities) => {
     const projectActivities = updatedActivities.filter(
@@ -43,12 +53,16 @@ function Activities({ currentUserId }) {
 
     if (projectActivities.length === 0) return "pending";
 
-    const totalWeight = projectActivities.reduce((sum, a) => sum + (a.weight || 0), 0);
+    const totalWeight = projectActivities.reduce(
+      (sum, a) => sum + (a.weight || 0),
+      0
+    );
     const completedWeight = projectActivities
       .filter((a) => a.status === "completed")
       .reduce((sum, a) => sum + (a.weight || 0), 0);
 
-    const completionPercent = totalWeight > 0 ? Math.round((completedWeight / totalWeight) * 100) : 0;
+    const completionPercent =
+      totalWeight > 0 ? Math.round((completedWeight / totalWeight) * 100) : 0;
 
     if (completionPercent === 0) return "pending";
     if (completionPercent < 100) return "in-progress";
@@ -64,119 +78,140 @@ function Activities({ currentUserId }) {
   };
 
   // --------------------------
-  // Activity CRUD
+  // CRUD Operations using DataContext
   // --------------------------
-  const addActivityHandler = async () => {
-    if (!formData.project_id || !formData.activity_name || !formData.start_date || !formData.end_date)
-      return alert("All fields are required!");
+  const handleAdd = async () => {
+    if (!formData.project_id || !formData.activity_name)
+      return alert("Project and Activity Name are required!");
 
-    try {
-      const res = await fetch("http://localhost:5000/api/activities", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...formData, project_id: Number(formData.project_id) }),
-      });
+    const result = await addActivity({
+      ...formData,
+      project_id: Number(formData.project_id),
+    });
 
-      const result = await res.json();
-      if (result.error) return alert(result.error);
-
-      const newActivities = [...activities, result.activity];
+    if (result.success) {
+      const newActivities = [...activities, result.data];
       setActivities(newActivities);
-
-      // Update project status
-      updateProjectStatus(result.activity.project_id, newActivities);
-
+      updateProjectStatus(result.data.project_id, newActivities);
       resetForm();
-    } catch (err) {
-      console.error("Error adding activity:", err);
+    } else {
+      alert(result.error);
     }
   };
 
-  const editActivity = (activity) => {
+  const handleUpdate = async () => {
+    if (!formData.activity_name) return alert("Activity Name required!");
+
+    const result = await updateActivity(editId, {
+      ...formData,
+      project_id: Number(formData.project_id),
+    });
+
+    if (result.success) {
+      const updatedActivities = activities.map((a) =>
+        a.activity_id === editId ? result.data : a
+      );
+      setActivities(updatedActivities);
+      updateProjectStatus(result.data.project_id, updatedActivities);
+      resetForm();
+    } else {
+      alert(result.error);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this activity?"))
+      return;
+
+    const result = await deleteActivity(id);
+    if (result.success) {
+      const updatedActivities = activities.filter((a) => a.activity_id !== id);
+      setActivities(updatedActivities);
+
+      // Update project status for deleted activity
+      const deletedActivity = activities.find((a) => a.activity_id === id);
+      if (deletedActivity)
+        updateProjectStatus(deletedActivity.project_id, updatedActivities);
+    } else {
+      alert(result.error);
+    }
+  };
+
+  const handleEdit = (activity) => {
     setFormData({
-      project_id: activity.project_id.toString(),
-      activity_name: activity.activity_name,
-      start_date: activity.start_date?.split("T")[0],
-      end_date: activity.end_date?.split("T")[0],
-      status: activity.status,
-      weight: activity.weight,
+      project_id: activity.project_id?.toString() || "",
+      activity_name: activity.activity_name || "",
+      start_date: activity.start_date?.split("T")[0] || "",
+      end_date: activity.end_date?.split("T")[0] || "",
+      status: activity.status || "pending",
+      weight: activity.weight || 1,
     });
     setEditId(activity.activity_id);
     setShowForm(true);
   };
 
-  const updateActivity = async () => {
-    if (!formData.activity_name) return alert("Activity name required!");
-
-    try {
-      const res = await fetch(`http://localhost:5000/api/activities/${editId}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...formData, project_id: Number(formData.project_id) }),
-      });
-
-      const result = await res.json();
-      if (result.error) return alert(result.error);
-
-      const newActivities = activities.map((a) => (a.activity_id === editId ? result.activity : a));
-      setActivities(newActivities);
-
-      // Update project status
-      updateProjectStatus(result.activity.project_id, newActivities);
-
-      resetForm();
-    } catch (err) {
-      console.error("Error updating activity:", err);
-    }
-  };
-
-  const deleteActivity = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this activity?")) return;
-
-    try {
-      const res = await fetch(`http://localhost:5000/api/activities/${id}`, { method: "DELETE" });
-      const result = await res.json();
-      if (result.error) return alert(result.error);
-
-      const newActivities = activities.filter((a) => a.activity_id !== id);
-      setActivities(newActivities);
-
-      // Update project status
-      const deletedActivity = activities.find((a) => a.activity_id === id);
-      if (deletedActivity) updateProjectStatus(deletedActivity.project_id, newActivities);
-    } catch (err) {
-      console.error("Error deleting activity:", err);
-    }
-  };
-
-  const resetForm = () => {
-    setFormData({
-      project_id: "",
-      activity_name: "",
-      start_date: "",
-      end_date: "",
-      status: "pending",
-      weight: 1,
-    });
-    setEditId(null);
-    setShowForm(false);
-  };
-
   const getProjectTitle = (project_id) => {
     const project = projects.find((p) => p.project_id === Number(project_id));
-    return project ? project.title : "-";
+    return project?.title || "-";
   };
 
+  // --------------------------
+  // Styles
+  // --------------------------
   const styles = {
-    overlay: { position: "fixed", top: 0, left: 0, width: "100vw", height: "100vh", backgroundColor: "rgba(0,0,0,0.4)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000 },
-    sidebar: { width: "380px", backgroundColor: "#fff", padding: "30px", borderRadius: "12px", boxShadow: "0 12px 30px rgba(0,0,0,0.25)", display: "flex", flexDirection: "column", gap: "15px" },
-    input: { padding: "10px", borderRadius: "6px", border: "1px solid #ccc", fontSize: "14px" },
-    select: { padding: "10px", borderRadius: "6px", border: "1px solid #ccc", fontSize: "14px", backgroundColor: "#fff" },
-    buttonPrimary: { padding: "10px 18px", borderRadius: "6px", border: "none", backgroundColor: "#007bff", color: "#fff", cursor: "pointer", fontWeight: "bold" },
-    buttonDanger: { padding: "10px 18px", borderRadius: "6px", border: "none", backgroundColor: "#dc3545", color: "#fff", cursor: "pointer", fontWeight: "bold" },
-    buttonAdd: { backgroundColor: "#28a745", color: "#fff", padding: "10px 18px", border: "none", borderRadius: "6px", cursor: "pointer", fontWeight: "bold" },
+    overlay: {
+      position: "fixed",
+      top: 0,
+      left: 0,
+      width: "100vw",
+      height: "100vh",
+      backgroundColor: "rgba(0,0,0,0.4)",
+      display: "flex",
+      justifyContent: "center",
+      alignItems: "center",
+      zIndex: 1000,
+    },
+    sidebar: {
+      width: "380px",
+      backgroundColor: "#fff",
+      padding: "30px",
+      borderRadius: "12px",
+      boxShadow: "0 12px 30px rgba(0,0,0,0.25)",
+      display: "flex",
+      flexDirection: "column",
+      gap: "15px",
+    },
+    input: { padding: "10px", borderRadius: "6px", border: "1px solid #ccc" },
+    select: { padding: "10px", borderRadius: "6px", border: "1px solid #ccc" },
+    buttonPrimary: {
+      padding: "10px 18px",
+      borderRadius: "6px",
+      border: "none",
+      backgroundColor: "#007bff",
+      color: "#fff",
+      cursor: "pointer",
+      fontWeight: "bold",
+    },
+    buttonDanger: {
+      padding: "10px 18px",
+      borderRadius: "6px",
+      border: "none",
+      backgroundColor: "#dc3545",
+      color: "#fff",
+      cursor: "pointer",
+      fontWeight: "bold",
+    },
+    buttonAdd: {
+      backgroundColor: "#28a745",
+      color: "#fff",
+      padding: "10px 18px",
+      border: "none",
+      borderRadius: "6px",
+      cursor: "pointer",
+      fontWeight: "bold",
+    },
     table: { width: "100%", borderCollapse: "collapse", marginTop: "20px" },
-    th: { padding: "12px", backgroundColor: "#f2f2f2", textAlign: "left", borderBottom: "2px solid #ddd" },
+    th: { padding: "12px", backgroundColor: "#f2f2f2", borderBottom: "2px solid #ddd" },
     td: { padding: "10px", borderBottom: "1px solid #ddd" },
     actionButtons: { display: "flex", gap: "8px" },
   };
@@ -184,9 +219,10 @@ function Activities({ currentUserId }) {
   return (
     <div style={{ padding: "20px" }}>
       <h2>Activity Management</h2>
-
       <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "10px" }}>
-        <button style={styles.buttonAdd} onClick={() => setShowForm(true)}>+ Add Activity</button>
+        <button style={styles.buttonAdd} onClick={() => setShowForm(true)}>
+          + Add Activity
+        </button>
       </div>
 
       {showForm && (
@@ -194,18 +230,42 @@ function Activities({ currentUserId }) {
           <div style={styles.sidebar}>
             <h3>{editId ? "Edit Activity" : "Add New Activity"}</h3>
 
-            <select style={styles.select} name="project_id" value={formData.project_id} onChange={handleChange}>
+            <select
+              style={styles.select}
+              name="project_id"
+              value={formData.project_id}
+              onChange={handleChange}
+            >
               <option value="">Select Project</option>
               {projects.map((p) => (
-                <option key={p.project_id} value={p.project_id}>{p.title}</option>
+                <option key={p.project_id} value={p.project_id}>
+                  {p.title}
+                </option>
               ))}
             </select>
 
-            <input style={styles.input} name="activity_name" placeholder="Activity Name" value={formData.activity_name} onChange={handleChange} />
-            <input style={styles.input} type="date" name="start_date" value={formData.start_date} onChange={handleChange} />
-            <input style={styles.input} type="date" name="end_date" value={formData.end_date} onChange={handleChange} />
+            <input
+              style={styles.input}
+              name="activity_name"
+              placeholder="Activity Name"
+              value={formData.activity_name}
+              onChange={handleChange}
+            />
+            <input
+              style={styles.input}
+              type="date"
+              name="start_date"
+              value={formData.start_date}
+              onChange={handleChange}
+            />
+            <input
+              style={styles.input}
+              type="date"
+              name="end_date"
+              value={formData.end_date}
+              onChange={handleChange}
+            />
 
-            {/* Status & Weight always visible */}
             <label>Status:</label>
             <select style={styles.select} name="status" value={formData.status} onChange={handleChange}>
               <option value="pending">Pending</option>
@@ -214,15 +274,28 @@ function Activities({ currentUserId }) {
             </select>
 
             <label>Weight:</label>
-            <input style={styles.input} type="number" name="weight" value={formData.weight} onChange={handleChange} min="1" />
+            <input
+              style={styles.input}
+              type="number"
+              name="weight"
+              value={formData.weight}
+              onChange={handleChange}
+              min="1"
+            />
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
               {editId ? (
-                <button style={styles.buttonPrimary} onClick={updateActivity}>Update</button>
+                <button style={styles.buttonPrimary} onClick={handleUpdate}>
+                  Update
+                </button>
               ) : (
-                <button style={styles.buttonPrimary} onClick={addActivityHandler}>Save</button>
+                <button style={styles.buttonPrimary} onClick={handleAdd}>
+                  Save
+                </button>
               )}
-              <button style={styles.buttonDanger} onClick={resetForm}>Cancel</button>
+              <button style={styles.buttonDanger} onClick={resetForm}>
+                Cancel
+              </button>
             </div>
           </div>
         </div>
@@ -252,15 +325,21 @@ function Activities({ currentUserId }) {
                 <td style={styles.td}>{a.weight}</td>
                 <td style={styles.td}>
                   <div style={styles.actionButtons}>
-                    <button style={styles.buttonPrimary} onClick={() => editActivity(a)}>Edit</button>
-                    <button style={styles.buttonDanger} onClick={() => deleteActivity(a.activity_id)}>Delete</button>
+                    <button style={styles.buttonPrimary} onClick={() => handleEdit(a)}>
+                      Edit
+                    </button>
+                    <button style={styles.buttonDanger} onClick={() => handleDelete(a.activity_id)}>
+                      Delete
+                    </button>
                   </div>
                 </td>
               </tr>
             ))
           ) : (
             <tr>
-              <td style={styles.td} colSpan="7">No activities found.</td>
+              <td style={styles.td} colSpan="7">
+                No activities found.
+              </td>
             </tr>
           )}
         </tbody>

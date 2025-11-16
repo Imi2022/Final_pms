@@ -2,8 +2,8 @@ import React, { useContext, useState } from "react";
 import { Link } from "react-router-dom";
 import { DataContext } from "../context/DataContext";
 import { ROLES } from "../constants/roles";
-import logo from "../images/logo.png"; // ✅ make sure this image exists in your path
-import "../styles/app.css"; // ✅ add styles here (see below)
+import logo from "../images/logo.png";
+import "../styles/app.css";
 
 import {
   FaTachometerAlt,
@@ -60,22 +60,22 @@ function Sidebar({ isOpen }) {
     justifyContent: "space-between",
   };
 
-  const isAdminOrPM = currentUser.role === ROLES.ADMIN || currentUser.role === ROLES.PROJECT_MANAGER;
-  const isAssignedUser = currentUser.role === ROLES.USER || currentUser?.isAssigned;
+  const isAdminOrPMOrSuper = [ROLES.ADMIN, ROLES.PROJECT_MANAGER, ROLES.SUPER_ADMIN].includes(currentUser.role);
+  const isAssignedUserOrSuper = [ROLES.USER, ROLES.SUPER_ADMIN].includes(currentUser.role);
 
   return (
-  <div
-  className={`sidebar ${isOpen ? "open" : "collapsed"}`}
-  style={{
-    width: isOpen ? "220px" : "60px",
-    transition: "width 0.3s ease",
-    background: "#ffffff", // ✅ put quotes around it
-    height: "100vh",
-    overflowX: "hidden",
-    padding: "10px 0",
-  }}
->
-      {/* ✅ Logo Section */}
+    <div
+      className={`sidebar ${isOpen ? "open" : "collapsed"}`}
+      style={{
+        width: isOpen ? "220px" : "60px",
+        transition: "width 0.3s ease",
+        background: "#ffffff",
+        height: "100vh",
+        overflowX: "hidden",
+        padding: "10px 0",
+      }}
+    >
+      {/* Logo Section */}
       <div className="sidebar-logo">
         <img
           src={logo}
@@ -98,7 +98,7 @@ function Sidebar({ isOpen }) {
         </li>
 
         {/* Projects */}
-        {isAdminOrPM && (
+        {isAdminOrPMOrSuper && (
           <li>
             <Link
               to="/projects"
@@ -112,7 +112,7 @@ function Sidebar({ isOpen }) {
         )}
 
         {/* Users Management */}
-        {currentUser.role === ROLES.ADMIN && (
+        {isAdminOrPMOrSuper && (
           <li>
             <button onClick={toggleUserManagement} style={buttonBaseStyle} title="Users Management">
               <div style={{ display: "flex", alignItems: "center" }}>
@@ -132,12 +132,13 @@ function Sidebar({ isOpen }) {
                   Roles
                 </Link>
               </li>
+
             </ul>
           </li>
         )}
 
         {/* Planning */}
-        {(isAdminOrPM || isAssignedUser) && (
+        {(isAdminOrPMOrSuper || isAssignedUserOrSuper) && (
           <li>
             <button onClick={togglePlanning} style={buttonBaseStyle} title="Planning">
               <div style={{ display: "flex", alignItems: "center" }}>
@@ -148,29 +149,17 @@ function Sidebar({ isOpen }) {
             </button>
             <ul style={dropdownStyle(showPlanning)}>
               <li>
-                <Link
-                  to="/planning/activity"
-                  style={{ display: "flex", alignItems: "center", color: "blue", padding: "4px 0 4px 24px" }}
-                  title="Activity"
-                >
+                <Link to="/planning/activity" style={{ display: "flex", alignItems: "center", color: "blue", padding: "4px 0 4px 24px" }} title="Activity">
                   Activity
                 </Link>
               </li>
               <li>
-                <Link
-                  to="/planning/Resource/human-resource"
-                  style={{ display: "flex", alignItems: "center", color: "blue", padding: "4px 0 4px 24px" }}
-                  title="Human Resource"
-                >
+                <Link to="/planning/resource/human-resource" style={{ display: "flex", alignItems: "center", color: "blue", padding: "4px 0 4px 24px" }} title="Human Resource">
                   Human Resource
                 </Link>
               </li>
               <li>
-                <Link
-                  to="/planning/Resource/material"
-                  style={{ display: "flex", alignItems: "center", color: "blue", padding: "4px 0 4px 24px" }}
-                  title="Material"
-                >
+                <Link to="/planning/resource/material" style={{ display: "flex", alignItems: "center", color: "blue", padding: "4px 0 4px 24px" }} title="Material">
                   Material
                 </Link>
               </li>
@@ -180,11 +169,7 @@ function Sidebar({ isOpen }) {
 
         {/* Tasks */}
         <li>
-          <Link
-            to="/tasks"
-            style={{ display: "flex", alignItems: "center", padding: "8px", whiteSpace: "nowrap" }}
-            title="Tasks"
-          >
+          <Link to="/tasks" style={{ display: "flex", alignItems: "center", padding: "8px", whiteSpace: "nowrap" }} title="Tasks">
             <FaTasks size={18} />
             <span style={{ display: isOpen ? "inline" : "none", marginLeft: "8px" }}>Tasks</span>
           </Link>
@@ -192,11 +177,7 @@ function Sidebar({ isOpen }) {
 
         {/* Reports */}
         <li>
-          <Link
-            to="/reports"
-            style={{ display: "flex", alignItems: "center", padding: "8px", whiteSpace: "nowrap" }}
-            title="Reports"
-          >
+          <Link to="/reports" style={{ display: "flex", alignItems: "center", padding: "8px", whiteSpace: "nowrap" }} title="Reports">
             <FaClipboardList size={18} />
             <span style={{ display: isOpen ? "inline" : "none", marginLeft: "8px" }}>Reports</span>
           </Link>
@@ -204,23 +185,15 @@ function Sidebar({ isOpen }) {
 
         {/* Document Management */}
         <li>
-          <Link
-            to="/documents"
-            style={{ display: "flex", alignItems: "center", padding: "8px", whiteSpace: "nowrap" }}
-            title="Document Management"
-          >
+          <Link to="/documents" style={{ display: "flex", alignItems: "center", padding: "8px", whiteSpace: "nowrap" }} title="Document Management">
             <FaFileAlt size={18} />
-            <span style={{ display: isOpen ? "inline" : "none", marginLeft: "8px" }}>Document_Mgmt</span>
+            <span style={{ display: isOpen ? "inline" : "none", marginLeft: "8px" }}>Document Management</span>
           </Link>
         </li>
 
         {/* Minute */}
         <li>
-          <Link
-            to="/Minute"
-            style={{ display: "flex", alignItems: "center", padding: "8px", whiteSpace: "nowrap" }}
-            title="Minute"
-          >
+          <Link to="/Minute" style={{ display: "flex", alignItems: "center", padding: "8px", whiteSpace: "nowrap" }} title="Minute">
             <FaCogs size={18} />
             <span style={{ display: isOpen ? "inline" : "none", marginLeft: "8px" }}>Minute</span>
           </Link>

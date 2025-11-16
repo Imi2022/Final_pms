@@ -6,6 +6,7 @@ require('dotenv').config();
 // ========================
 // ROUTES
 // ========================
+const devSuperAdmin = require("./middleware/devSuperAdmin");
 const authRoutes = require('./routes/authRoutes'); 
 const usersRoute = require('./routes/users');
 const projectsRoutes = require('./routes/projects');
@@ -31,6 +32,8 @@ const app = express();
 // ========================
 app.use(cors());
 app.use(express.json());
+
+app.use(devSuperAdmin); // must be before routes
 
 // ========================
 // ROUTES
