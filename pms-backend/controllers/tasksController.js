@@ -1,186 +1,118 @@
-const pool = require("../config/db");
+// controllers/tasksController.js
+const TaskModel = require("../models/taskModel");
 
-// ==========================
-// GET all tasks with assigned users
-// ==========================
+// GET all tasks
 const getTasks = async (req, res) => {
   try {
-    const result = await pool.query(`
-      SELECT 
-        t.task_id,
-        t.title,
-        t.project_id,
-        t.activity_id,
-        t.status,
-        COALESCE(
-          json_agg(
-            json_build_object(
-              'user_id', u.id,
-              'name', u.full_name
-            )
-          ) FILTER (WHERE u.id IS NOT NULL), '[]'
-        ) AS assigned_to
-      FROM tasks t
-      LEFT JOIN task_assignments ta ON t.task_id = ta.task_id
-      LEFT JOIN users u ON ta.user_id = u.id
-      GROUP BY t.task_id
-      ORDER BY t.task_id ASC
-    `);
-
-    res.json(result.rows);
+    const tasks = await TaskModel.getAllTasks();
+    res.json(tasks);
   } catch (err) {
     console.error("Error fetching tasks:", err.message);
     res.status(500).json({ error: "Server error while fetching tasks" });
   }
 };
 
-// ==========================
-// GET tasks by project_id
-// ==========================
+// GET tasks by project
 const getTasksByProjectId = async (req, res) => {
   const { project_id } = req.params;
-  try {
-    const result = await pool.query(`
-      SELECT 
-        t.task_id,
-        t.title,
-        t.project_id,
-        t.activity_id,
-        t.status,
-        COALESCE(
-          json_agg(
-            json_build_object(
-              'user_id', u.id,
-              'name', u.full_name
-            )
-          ) FILTER (WHERE u.id IS NOT NULL), '[]'
-        ) AS assigned_to
-      FROM tasks t
-      LEFT JOIN task_assignments ta ON t.task_id = ta.task_id
-      LEFT JOIN users u ON ta.user_id = u.id
-      WHERE t.project_id = $1
-      GROUP BY t.task_id
-      ORDER BY t.task_id ASC
-    `, [project_id]);
+  if (!project_id)
+    return res.status(400).json({ error: "Project ID is required" });
 
-    res.json(result.rows);
+  try {
+    const tasks = await TaskModel.getTasksByProjectId(project_id);
+    res.json(tasks);
   } catch (err) {
-    console.error("Error fetching tasks by project:", err.message);
+    console.error(`Error fetching tasks for project ${project_id}:`, err.message);
     res.status(500).json({ error: "Server error while fetching tasks by project" });
   }
 };
 
-// ==========================
-// CREATE a new task
-// ==========================
+// CREATE a task
 const createTask = async (req, res) => {
+  console.log("CreateTask body:", req.body);
   try {
-    const { title, project_id, activity_id, status } = req.body;
-    if (!title || !project_id || !activity_id) {
-      return res.status(400).json({ error: "Title, Project, and Activity are required" });
-    }
-
-    const result = await pool.query(
-      `INSERT INTO tasks (title, project_id, activity_id, status)
-       VALUES ($1, $2, $3, $4) RETURNING *`,
-      [title, project_id, activity_id, status || 'todo']
-    );
-
-    res.status(201).json(result.rows[0]);
+    const task = await TaskModel.createTask(req.body);
+    res.status(201).json(task);
   } catch (err) {
     console.error("Error creating task:", err.message);
-    res.status(500).json({ error: "Server error while creating task" });
+    res.status(400).json({ error: err.message });
   }
 };
 
-// ==========================
-// UPDATE task
-// ==========================
+// UPDATE a task
 const updateTask = async (req, res) => {
   const { id } = req.params;
-  const { title, project_id, activity_id, status } = req.body;
+  if (!id)
+    return res.status(400).json({ error: "Task ID is required" });
+
   try {
-    const result = await pool.query(
-      `UPDATE tasks
-       SET title=$1, project_id=$2, activity_id=$3, status=$4, updated_at=NOW()
-       WHERE task_id=$5 RETURNING *`,
-      [title, project_id, activity_id, status, id]
-    );
+    const task = await TaskModel.updateTask(id, req.body);
+    if (!task)
+      return res.status(404).json({ error: "Task not found" });
 
-    if (!result.rows.length) return res.status(404).json({ error: "Task not found" });
-
-    res.json(result.rows[0]);
+    res.json(task);
   } catch (err) {
-    console.error("Error updating task:", err.message);
-    res.status(500).json({ error: "Server error while updating task" });
+    console.error(`Error updating task ${id}:`, err.message);
+    res.status(500).json({ error: "Server error while updating task", details: err.message });
   }
 };
 
-// ==========================
-// DELETE task
-// ==========================
+// DELETE a task
 const deleteTask = async (req, res) => {
   const { id } = req.params;
+  if (!id)
+    return res.status(400).json({ error: "Task ID is required" });
+
   try {
-    // Delete related assignments first
-    await pool.query(`DELETE FROM task_assignments WHERE task_id=$1`, [id]);
+    const task = await TaskModel.deleteTask(id);
+    if (!task)
+      return res.status(404).json({ error: "Task not found" });
 
-    const result = await pool.query(`DELETE FROM tasks WHERE task_id=$1 RETURNING *`, [id]);
-
-    if (!result.rows.length) return res.status(404).json({ error: "Task not found" });
-
-    res.json({ message: "Task deleted successfully", task: result.rows[0] });
+    res.json({ message: "Task deleted successfully", task });
   } catch (err) {
-    console.error("Error deleting task:", err.message);
-    res.status(500).json({ error: "Server error while deleting task" });
+    console.error(`Error deleting task ${id}:`, err.message);
+    res.status(500).json({ error: "Server error while deleting task", details: err.message });
   }
 };
 
-// ==========================
-// ASSIGN users to task
-// ==========================
+// ASSIGN users
 const assignUsersToTask = async (req, res) => {
   const { task_id } = req.params;
   const { user_ids } = req.body;
 
-  if (!Array.isArray(user_ids)) {
+  if (!task_id)
+    return res.status(400).json({ error: "Task ID is required" });
+
+  if (!Array.isArray(user_ids))
     return res.status(400).json({ error: "user_ids must be an array" });
-  }
 
   try {
-    await pool.query(`DELETE FROM task_assignments WHERE task_id=$1`, [task_id]);
-
-    for (const user_id of user_ids) {
-      await pool.query(
-        `INSERT INTO task_assignments (task_id, user_id) VALUES ($1, $2)`,
-        [task_id, user_id]
-      );
-    }
-
-    res.json({ message: "Users assigned successfully" });
+    const result = await TaskModel.assignUsersToTask(task_id, user_ids);
+    res.json(result);
   } catch (err) {
-    console.error("Error assigning users:", err.message);
-    res.status(500).json({ error: "Server error while assigning users" });
+    console.error(`Error assigning users to task ${task_id}:`, err.message);
+    res.status(500).json({
+      error: "Server error while assigning users",
+      details: err.message,
+    });
   }
 };
 
-// ==========================
-// GET assigned users for task
-// ==========================
+// GET users assigned to a task
 const getTaskAssignments = async (req, res) => {
   const { task_id } = req.params;
-  try {
-    const result = await pool.query(`
-      SELECT u.id AS user_id, u.full_name AS name
-      FROM task_assignments ta
-      JOIN users u ON ta.user_id = u.id
-      WHERE ta.task_id=$1
-    `, [task_id]);
+  if (!task_id)
+    return res.status(400).json({ error: "Task ID is required" });
 
-    res.json(result.rows);
+  try {
+    const assignments = await TaskModel.getTaskAssignments(task_id);
+    res.json(assignments);
   } catch (err) {
-    console.error("Error fetching task assignments:", err.message);
-    res.status(500).json({ error: "Server error while fetching task assignments" });
+    console.error(`Error fetching task assignments for ${task_id}:`, err.message);
+    res.status(500).json({
+      error: "Server error while fetching task assignments",
+      details: err.message,
+    });
   }
 };
 
@@ -191,5 +123,5 @@ module.exports = {
   updateTask,
   deleteTask,
   assignUsersToTask,
-  getTaskAssignments
+  getTaskAssignments,
 };

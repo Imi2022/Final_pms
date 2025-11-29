@@ -24,6 +24,11 @@ export const DataProvider = ({ children }) => {
     ACTIVITIES: `${BASE_URL}/api/activities`,
     NOTIFICATIONS: `${BASE_URL}/api/notifications`,
     HUMAN_RESOURCES: `${BASE_URL}/api/human_resources`,
+    DOCUMENTS: `${BASE_URL}/api/documents`,
+    WEEKLY_PLANS: `${BASE_URL}/api/weekly-plans`,
+    financial_dashboard: `${BASE_URL}/api/financial-dashboard`, 
+    CLIENTS: `${BASE_URL}/api/clients`,
+
   };
 
   // ========================
@@ -33,11 +38,16 @@ export const DataProvider = ({ children }) => {
     const stored = localStorage.getItem("currentUser");
     return stored ? JSON.parse(stored) : null;
   });
+
   const [permissions, setPermissions] = useState([]);
   const [roles, setRoles] = useState([]);
   const [users, setUsers] = useState([]);
   const [projects, setProjects] = useState([]);
   const [tasks, setTasks] = useState([]);
+  
+const [weeklyPlans, setWeeklyPlans] = useState([]);
+const [selectedWeek, setSelectedWeek] = useState("current");
+  
   const [activities, setActivities] = useState(() => {
     const stored = localStorage.getItem("activities");
     try {
@@ -47,8 +57,29 @@ export const DataProvider = ({ children }) => {
       return [];
     }
   });
+
   const [humanResources, setHumanResources] = useState([]);
+const [clients, setClients] = useState([]);
+
+  // ========================
+// STATES
+// ========================
+const [documents, setDocuments] = useState(() => {
+  const stored = localStorage.getItem("documents");
+  try {
+    const parsed = stored ? JSON.parse(stored) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+});
+
+
+  // THEME
   const [theme, setTheme] = useState(() => localStorage.getItem("dashboardTheme") || "light");
+  const [darkMode, setDarkMode] = useState(() => theme === "dark");
+
+  // NOTIFICATIONS
   const [notifications, setNotifications] = useState(() => {
     const stored = localStorage.getItem("notifications");
     try {
@@ -58,6 +89,7 @@ export const DataProvider = ({ children }) => {
       return [];
     }
   });
+
   const [loading, setLoading] = useState(true);
 
   // ========================
@@ -97,16 +129,23 @@ export const DataProvider = ({ children }) => {
   }, [currentUser]);
 
   // ========================
-  // THEME & NOTIFICATIONS
+  // THEME HANDLING
   // ========================
-  const toggleTheme = () => setTheme((prev) => (prev === "light" ? "dark" : "light"));
-  const toggleNotifications = () => setNotifications([]);
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === "light" ? "dark" : "light"));
+    setDarkMode((prev) => !prev);
+  };
 
   useEffect(() => {
     localStorage.setItem("dashboardTheme", theme);
     document.body.style.backgroundColor = theme === "light" ? "#f0f2f5" : "#1a1a1a";
     document.body.style.color = theme === "light" ? "#000" : "#fff";
   }, [theme]);
+
+  // ========================
+  // NOTIFICATIONS
+  // ========================
+  const toggleNotifications = () => setNotifications([]);
 
   useEffect(() => {
     localStorage.setItem("notifications", JSON.stringify(notifications));
@@ -119,11 +158,9 @@ export const DataProvider = ({ children }) => {
     const interceptor = axios.interceptors.request.use(
       (config) => {
         const token = localStorage.getItem("token");
-        if (!token) {
-          logout(); // auto logout if token missing
-        } else {
-          config.headers.Authorization = `Bearer ${token}`;
-        }
+        if (!token) logout();
+        else config.headers.Authorization = `Bearer ${token}`;
+
         config.headers["Content-Type"] = "application/json";
         return config;
       },
@@ -205,14 +242,36 @@ export const DataProvider = ({ children }) => {
     }
   };
 
+  // TASKS
   const fetchTasks = async () => {
     try {
       const res = await axios.get(API.TASKS);
-      setTasks(Array.isArray(res.data.data) ? res.data.data : []);
-    } catch {
+      setTasks(Array.isArray(res.data) ? res.data : []);
+      return res.data || [];
+    } catch (err) {
+      console.error("Failed to fetch tasks:", err);
       setTasks([]);
+      return [];
     }
   };
+
+const fetchWeeklyPlans = async (week = selectedWeek) => {
+  try {
+    const url = week && week !== "current" ? `${API.WEEKLY_PLANS}?week=${week}` : API.WEEKLY_PLANS;
+    const res = await axios.get(url);
+
+    const data = Array.isArray(res.data) ? res.data : [];
+    setWeeklyPlans(data);
+    return data;
+  } catch (err) {
+    console.error(
+      "Failed to fetch weekly plans:",
+      err.response?.data?.message || err.message
+    );
+    setWeeklyPlans([]);
+    return [];
+  }
+};
 
   const fetchNotifications = async () => {
     if (!currentUser) return;
@@ -242,12 +301,42 @@ export const DataProvider = ({ children }) => {
       return [];
     }
   };
+  // Fetch all documents
+const fetchDocuments = async (project_id = null) => {
+  try {
+    const url = project_id
+      ? `${BASE_URL}/api/documents?project_id=${project_id}`
+      : `${BASE_URL}/api/documents`;
+    const res = await axios.get(url);
+    const data = Array.isArray(res.data) ? res.data : [];
+    return data;
+  } catch (err) {
+    console.error("Failed to fetch documents:", err);
+    return [];
+  }
+};
+
+// ========================
+// FETCH CLIENTS
+// ========================
+const fetchClients = async () => {
+  try {
+    const res = await axios.get(API.CLIENTS);
+    setClients(res.data.data || []);
+  } catch {
+    setClients([]);
+  }
+};
+
+
 
   // ========================
   // CRUD OPERATIONS
   // ========================
   const addRole = async (payload) => {
-    if (!payload?.name || !payload?.permissions) return { success: false, error: "Role name and permissions are required." };
+    if (!payload?.name || !payload?.permissions)
+      return { success: false, error: "Role name and permissions are required." };
+
     try {
       const res = await axios.post(API.ROLES, payload);
       await fetchRoles();
@@ -258,7 +347,9 @@ export const DataProvider = ({ children }) => {
   };
 
   const updateRole = async (roleId, payload) => {
-    if (!roleId || !payload?.name || !payload?.permissions) return { success: false, error: "Role ID, name, and permissions are required." };
+    if (!roleId || !payload?.name || !payload?.permissions)
+      return { success: false, error: "Role ID, name, and permissions are required." };
+
     try {
       const res = await axios.put(`${API.ROLES}/${roleId}`, payload);
       await fetchRoles();
@@ -282,6 +373,7 @@ export const DataProvider = ({ children }) => {
   const addUser = async (userData) => {
     if (!userData?.full_name || !userData?.email || !userData?.password)
       return { success: false, error: "Full name, email, and password are required." };
+
     try {
       const res = await axios.post(API.USERS, userData);
       await fetchUsers();
@@ -293,6 +385,7 @@ export const DataProvider = ({ children }) => {
 
   const updateUser = async (id, userData) => {
     if (!id) return { success: false, error: "User ID required." };
+
     try {
       const res = await axios.put(`${API.USERS}/${id}`, userData);
       await fetchUsers();
@@ -304,6 +397,7 @@ export const DataProvider = ({ children }) => {
 
   const deleteUser = async (id) => {
     if (!id) return { success: false, error: "User ID required." };
+
     try {
       await axios.delete(`${API.USERS}/${id}`);
       await fetchUsers();
@@ -313,10 +407,56 @@ export const DataProvider = ({ children }) => {
     }
   };
 
+// ========================
+// CLIENT CRUD
+// ========================
+const addClient = async (payload) => {
+  try {
+    const res = await axios.post(API.CLIENTS, payload);
+    await fetchClients();
+    return { success: true, data: res.data.data };
+  } catch (err) {
+    return { success: false, error: err.response?.data?.error || "Failed to add client." };
+  }
+};
+
+
+const updateClient = async (id, payload) => {
+  try {
+    const res = await axios.put(`${API.CLIENTS}/${id}`, payload);
+    await fetchClients();
+    return { success: true, data: res.data.data };
+  } catch (err) {
+    return { success: false, error: err.response?.data?.error || "Failed to update client." };
+  }
+};
+
+
+const deleteClient = async (id) => {
+  try {
+    const res = await axios.delete(`${API.CLIENTS}/${id}`);
+    await fetchClients();
+    return { success: true, message: res.data.message };
+  } catch (err) {
+    return { success: false, error: err.response?.data?.error || "Failed to delete client." };
+  }
+};
+
+
+
+
   const addProject = async (projectData) => {
-    if (!projectData?.title || !projectData?.manager) return { success: false, error: "Title and manager are required." };
+    if (!projectData?.title || !projectData?.manager)
+      return { success: false, error: "Title and manager are required." };
+
     try {
-      const payload = { ...projectData, manager: Number(projectData.manager), created_by: currentUser?.id || null, status: projectData.status || "pending" };
+      const payload = {
+        ...projectData,
+        manager: Number(projectData.manager),
+        created_by: currentUser?.id || null,
+        status: projectData.status || "pending",
+      };
+
       const res = await axios.post(API.PROJECTS, payload);
       await fetchProjects();
       return { success: true, data: res.data.data };
@@ -327,8 +467,13 @@ export const DataProvider = ({ children }) => {
 
   const updateProject = async (id, projectData) => {
     if (!id) return { success: false, error: "ID required." };
+
     try {
-      const payload = { ...projectData, manager: projectData.manager ? Number(projectData.manager) : undefined };
+      const payload = {
+        ...projectData,
+        manager: projectData.manager ? Number(projectData.manager) : undefined,
+      };
+
       const res = await axios.put(`${API.PROJECTS}/${id}`, payload);
       await fetchProjects();
       return { success: true, data: res.data.data };
@@ -339,6 +484,7 @@ export const DataProvider = ({ children }) => {
 
   const deleteProject = async (id) => {
     if (!id) return { success: false, error: "ID required." };
+
     try {
       await axios.delete(`${API.PROJECTS}/${id}`);
       await fetchProjects();
@@ -351,11 +497,19 @@ export const DataProvider = ({ children }) => {
   const addActivity = async (activityData) => {
     if (!activityData?.activity_name || !activityData?.project_id)
       return { success: false, error: "Activity name and project_id are required." };
+
     try {
-      const payload = { ...activityData, project_id: Number(activityData.project_id), weight: Number(activityData.weight || 1), status: activityData.status || "pending", created_by: currentUser?.id || null };
+      const payload = {
+        ...activityData,
+        project_id: Number(activityData.project_id),
+        weight: Number(activityData.weight || 1),
+        status: activityData.status || "pending",
+        created_by: currentUser?.id || null,
+      };
+
       const res = await axios.post(API.ACTIVITIES, payload);
-      const latestActivities = await fetchActivities();
-      await fetchProjects(latestActivities);
+      const latest = await fetchActivities();
+      await fetchProjects(latest);
       return { success: true, data: res.data.data || res.data };
     } catch (err) {
       return { success: false, error: err.response?.data?.message || "Failed to add activity." };
@@ -365,11 +519,19 @@ export const DataProvider = ({ children }) => {
   const updateActivity = async (id, activityData) => {
     if (!id || !activityData?.activity_name || !activityData?.project_id)
       return { success: false, error: "ID, activity_name, and project_id required." };
+
     try {
-      const payload = { ...activityData, project_id: Number(activityData.project_id), weight: Number(activityData.weight || 1), status: activityData.status || "pending" };
+      const payload = {
+        ...activityData,
+        project_id: Number(activityData.project_id),
+        weight: Number(activityData.weight || 1),
+        status: activityData.status || "pending",
+      };
+
       const res = await axios.put(`${API.ACTIVITIES}/${id}`, payload);
-      const latestActivities = await fetchActivities();
-      await fetchProjects(latestActivities);
+      const latest = await fetchActivities();
+      await fetchProjects(latest);
+
       return { success: true, data: res.data.data || res.data };
     } catch (err) {
       return { success: false, error: err.response?.data?.message || "Failed to update activity." };
@@ -378,13 +540,196 @@ export const DataProvider = ({ children }) => {
 
   const deleteActivity = async (id) => {
     if (!id) return { success: false, error: "ID required." };
+
     try {
       await axios.delete(`${API.ACTIVITIES}/${id}`);
-      const latestActivities = await fetchActivities();
-      await fetchProjects(latestActivities);
+      const latest = await fetchActivities();
+      await fetchProjects(latest);
       return { success: true };
     } catch (err) {
       return { success: false, error: err.response?.data?.message || "Failed to delete activity." };
+    }
+  };
+
+ // Add weekly plan
+ const addWeeklyPlan = async (plan) => {
+  try {
+    const res = await axios.post(API.WEEKLY_PLANS, plan);
+    await fetchWeeklyPlans(selectedWeek);
+    return { success: true, data: res.data };
+  } catch (err) {
+    console.error("Failed to add weekly plan:", err.response?.data?.message || err.message);
+    return { success: false, error: err.response?.data?.message || "Failed to add weekly plan." };
+  }
+};
+
+
+const updateWeeklyPlan = async (id, plan) => {
+  if (!id) return { success: false, error: "ID required." };
+  try {
+    await axios.put(`${API.WEEKLY_PLANS}/${id}`, plan);
+    await fetchWeeklyPlans();
+    return { success: true };
+  } catch (err) {
+    console.error("Failed to update weekly plan:", err.response?.data?.message || err.message);
+    return { success: false, error: err.response?.data?.message || "Failed to update weekly plan." };
+  }
+};
+
+const deleteWeeklyPlan = async (id) => {
+  if (!id) return { success: false, error: "ID required." };
+  try {
+    await axios.delete(`${API.WEEKLY_PLANS}/${id}`);
+    await fetchWeeklyPlans();
+    return { success: true };
+  } catch (err) {
+    console.error("Failed to delete weekly plan:", err.response?.data?.message || err.message);
+    return { success: false, error: err.response?.data?.message || "Failed to delete weekly plan." };
+  }
+};
+
+// Optional: change week filter
+const changeWeek = async (week) => {
+  setSelectedWeek(week);
+  await fetchWeeklyPlans(week);
+};
+
+// Add a document
+
+const addDocument = async (formData) => {
+  try {
+    const res = await axios.post(`${BASE_URL}/api/documents/upload`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    await fetchDocuments();
+    return { success: true, data: res.data.data || res.data };
+  } catch (err) {
+    console.error("Failed to add document:", err);
+    return { success: false, error: err.response?.data?.message || "Failed to add document." };
+  }
+};
+
+// Update a document (with optional new file)
+const updateDocument = async (id, formData) => {
+  if (!id) return { success: false, error: "Document ID required." };
+  try {
+    const res = await axios.put(`${BASE_URL}/api/documents/${id}`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    await fetchDocuments();
+    return { success: true, data: res.data.data || res.data };
+  } catch (err) {
+    console.error("Failed to update document:", err);
+    return { success: false, error: err.response?.data?.message || "Failed to update document." };
+  }
+};
+
+// Add a comment to a document
+const addDocumentComment = async (id, comment) => {
+  if (!id) return { success: false, error: "Document ID required." };
+  try {
+    const res = await axios.post(`${BASE_URL}/api/documents/${id}/comment`, { comment });
+    return { success: true, data: res.data.data || res.data };
+  } catch (err) {
+    console.error("Failed to add comment:", err);
+    return { success: false, error: err.response?.data?.message || "Failed to add comment." };
+  }
+};
+
+// Approve a document
+const approveDocument = async (id) => {
+  if (!id) return { success: false, error: "Document ID required." };
+  try {
+    const res = await axios.post(`${BASE_URL}/api/documents/${id}/approval`);
+    await fetchDocuments();
+    return { success: true, data: res.data.data || res.data };
+  } catch (err) {
+    console.error("Failed to approve document:", err);
+    return { success: false, error: err.response?.data?.message || "Failed to approve document." };
+  }
+};
+
+// Delete a document
+const deleteDocument = async (id) => {
+  if (!id) return { success: false, error: "Document ID required." };
+  try {
+    await axios.delete(`${BASE_URL}/api/documents/${id}`);
+    return { success: true };
+  } catch (err) {
+    console.error("Failed to delete document:", err);
+    return { success: false, error: err.response?.data?.message || "Failed to delete document." };
+  }
+};
+  // ========================
+  // TASK CRUD
+  // ========================
+   const addTask = async (payload) => {
+    try {
+      const sanitized = {
+        title: payload.title,
+        status: payload.status || "pending",
+        project_id: payload.project_id ? Number(payload.project_id) : null,
+        activity_id: payload.activity_id ? Number(payload.activity_id) : null,
+        weight: payload.weight ? Number(payload.weight) : 0,
+        priority: payload.priority || null,
+      };
+
+      const res = await axios.post(`${BASE_URL}/api/tasks`, sanitized);
+
+      await fetchTasks();  // reload the task list
+
+      return { success: true, data: res.data };
+    } catch (err) {
+      console.error("Failed to add task:", err);
+      return { success: false, error: err.response?.data?.message || "Failed to add task." };
+    }
+  };
+
+  const updateTask = async (id, payload) => {
+    if (!id) return { success: false, error: "Task ID required." };
+
+    try {
+      const res = await axios.put(`${BASE_URL}/api/tasks/${id}`, payload);
+      await fetchTasks();
+      return { success: true, data: res.data };
+    } catch (err) {
+      console.error("Failed to update task:", err);
+      return { success: false, error: err.response?.data?.message || "Failed to update task." };
+    }
+  };
+
+  const deleteTask = async (id) => {
+    if (!id) return { success: false, error: "Task ID required." };
+
+    try {
+      await axios.delete(`${BASE_URL}/api/tasks/${id}`);
+      await fetchTasks();
+      return { success: true };
+    } catch (err) {
+      console.error("Failed to delete task:", err);
+      return { success: false, error: err.response?.data?.message || "Failed to delete task." };
+    }
+  };
+
+
+  const assignUsersToTask = async (task_id, user_ids = []) => {
+    try {
+      const res = await axios.post(`${BASE_URL}/api/tasks/${task_id}/assign`, { user_ids });
+      await fetchTasks();
+      return res.data;
+    } catch (err) {
+      console.error("Assign users failed:", err);
+      throw err;
+    }
+  };
+
+  const getTaskAssignments = async (task_id) => {
+    try {
+      const res = await axios.get(`${BASE_URL}/api/tasks/${task_id}/assignments`);
+      return Array.isArray(res.data) ? res.data : [];
+    } catch (err) {
+      console.error("Failed to get assignments:", err);
+      return [];
     }
   };
 
@@ -392,18 +737,29 @@ export const DataProvider = ({ children }) => {
   // INITIAL DATA LOAD
   // ========================
   useEffect(() => {
-    const loadInitialData = async () => {
+    const loadInitial = async () => {
       setLoading(true);
       try {
-        const activitiesData = await fetchActivities();
-        await fetchProjects(activitiesData);
-        await Promise.all([fetchPermissions(), fetchRoles(), fetchUsers(), fetchTasks(), fetchNotifications()]);
+        const acts = await fetchActivities();
+        await fetchProjects(acts);
+        await Promise.all([
+          fetchPermissions(),
+          fetchRoles(),
+          fetchUsers(),
+          fetchTasks(),
+          fetchNotifications(),
+           fetchWeeklyPlans(selectedWeek), //
+           
+        ]);
+        await fetchClients();
+
       } catch (err) {
-        console.error("Error loading initial data:", err);
+        console.error("Init load failed:", err);
       }
       setLoading(false);
     };
-    loadInitialData();
+
+    loadInitial();
   }, []);
 
   // ========================
@@ -416,40 +772,72 @@ export const DataProvider = ({ children }) => {
         setCurrentUser,
         loginUser,
         logout,
+
         permissions,
         roles,
         users,
         addUser,
         updateUser,
         deleteUser,
+
         projects,
         addProject,
         updateProject,
         deleteProject,
+
         tasks,
-        setTasks,
+        addTask,
+        updateTask,
+        deleteTask,
+        assignUsersToTask,
+        getTaskAssignments,
+
+          weeklyPlans,
+    fetchWeeklyPlans,
+    addWeeklyPlan,
+    updateWeeklyPlan,
+    deleteWeeklyPlan, 
+
         activities,
-        setActivities,
         addActivity,
         updateActivity,
         deleteActivity,
+        fetchActivities,
+        setActivities,
+
+    documents,
+    fetchDocuments,
+    addDocument,
+    approveDocument,
+    updateDocument,
+    deleteDocument,
+
+
+    clients,
+fetchClients,
+addClient,
+updateClient,
+deleteClient,
+
+
         humanResources,
         fetchHumanResources,
         fetchHumanResourcesByActivity,
+
+        fetchProjects,
         fetchPermissions,
         fetchRoles,
-        addRole,
-        updateRole,
-        deleteRole,
         fetchUsers,
-        fetchProjects,
         fetchTasks,
-        fetchActivities,
+setProjects,
         notifications,
         toggleNotifications,
         fetchNotifications,
+
         theme,
+        darkMode,
         toggleTheme,
+
         loading,
       }}
     >

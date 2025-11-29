@@ -5,7 +5,7 @@ import profilePic from "../images/prf.jpg";
 import { FaSearch } from "react-icons/fa";
 
 function Topbar({ onToggleSidebar }) {
-  const { currentUser, setCurrentUser } = useContext(DataContext);
+  const { currentUser, setCurrentUser, darkMode } = useContext(DataContext);
   const navigate = useNavigate();
 
   const [showDropdown, setShowDropdown] = useState(false);
@@ -39,6 +39,7 @@ function Topbar({ onToggleSidebar }) {
   const toggleNotifications = async () => {
     const newState = !showNotifications;
     setShowNotifications(newState);
+
     if (newState && currentUser && notifications.length > 0) {
       try {
         await fetch(`http://localhost:5000/api/notifications/mark-read`, {
@@ -63,7 +64,6 @@ function Topbar({ onToggleSidebar }) {
 
   const handleSearch = () => {
     console.log("Searching for:", searchQuery);
-    // You can later connect this to an API or filter logic
   };
 
   return (
@@ -73,12 +73,13 @@ function Topbar({ onToggleSidebar }) {
         display: "flex",
         justifyContent: "space-between",
         padding: "8px 16px",
-        background: "#f9f9f9",
+        background: darkMode ? "#1e1e1e" : "#f9f9f9",
+        color: darkMode ? "#fff" : "#000",
         alignItems: "center",
-        borderBottom: "1px solid #ddd",
+        borderBottom: darkMode ? "1px solid #444" : "1px solid #ddd",
       }}
     >
-      {/* Left: Sidebar Toggle + Title */}
+      {/* Sidebar Toggle + Title */}
       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
         <button
           onClick={onToggleSidebar}
@@ -87,76 +88,31 @@ function Topbar({ onToggleSidebar }) {
             padding: "4px 6px",
             borderRadius: "4px",
             cursor: "pointer",
-            background: "#eee",
+            background: darkMode ? "#333" : "#eee",
+            color: darkMode ? "#fff" : "#000",
             border: "none",
           }}
         >
           ☰
         </button>
+
         <span
           style={{
             fontWeight: 500,
             fontSize: "16px",
-            color: "black",
+            color: darkMode ? "#fff" : "#000",
           }}
         >
-          <b>Ethiopia Artificial Intelligence Institute Project Management System</b>
+         <h1></h1> <b>Project Management And Task Tracking system</b> <h1 />
         </span>
       </div>
 
-      {/* Right: Search + Notifications + Profile */}
+      {/* Right Section */}
       <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-        {/* 🔍 Search Bar + Button */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            background: "#fff",
-            borderRadius: "20px",
-            padding: "4px 10px",
-            boxShadow: "0 0 3px rgba(0,0,0,0.1)",
-          }}
-        >
-          <FaSearch style={{ color: "#777", marginRight: "6px" }} />
-          <input
-            type="text"
-            placeholder="Search..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              border: "none",
-              outline: "none",
-              fontSize: "13px",
-              background: "transparent",
-              width: "180px",
-            }}
-          />
-          <button
-            onClick={handleSearch}
-            style={{
-              marginLeft: "8px",
-              padding: "6px 12px",
-              borderRadius: "20px",
-              border: "none",
-              backgroundColor: "#007bff",
-              color: "white",
-              cursor: "pointer",
-              fontSize: "13px",
-              fontWeight: 500,
-              transition: "background 0.3s ease",
-            }}
-            onMouseEnter={(e) =>
-              (e.currentTarget.style.backgroundColor = "#0056b3")
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.backgroundColor = "#007bff")
-            }
-          >
-            Search
-          </button>
-        </div>
-
-        {/* 🔔 Notifications */}
+        
+        {/* Search Box */}
+      
+        {/* Notifications */}
         <div style={{ position: "relative" }}>
           <button
             onClick={toggleNotifications}
@@ -164,7 +120,8 @@ function Topbar({ onToggleSidebar }) {
               fontSize: "16px",
               padding: "2px 6px",
               borderRadius: "50%",
-              background: "#eee",
+              background: darkMode ? "#333" : "#eee",
+              color: darkMode ? "#fff" : "#000",
               border: "none",
               cursor: "pointer",
               position: "relative",
@@ -200,13 +157,16 @@ function Topbar({ onToggleSidebar }) {
                 position: "absolute",
                 top: "110%",
                 right: 0,
-                background: "white",
-                border: "1px solid #ccc",
+                background: darkMode ? "#222" : "white",
+                border: darkMode ? "1px solid #555" : "1px solid #ccc",
                 borderRadius: "4px",
                 padding: "8px",
                 minWidth: "250px",
-                boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                boxShadow: darkMode
+                  ? "0 2px 8px #000"
+                  : "0 2px 8px rgba(0,0,0,0.15)",
                 zIndex: 100,
+                color: darkMode ? "#fff" : "#000",
               }}
             >
               {notifications.length > 0 ? (
@@ -216,8 +176,14 @@ function Topbar({ onToggleSidebar }) {
                     style={{
                       padding: "6px 0",
                       fontSize: "13px",
-                      borderBottom: "1px solid #eee",
-                      color: note.is_read ? "#999" : "#000",
+                      borderBottom: darkMode
+                        ? "1px solid #444"
+                        : "1px solid #eee",
+                      color: note.is_read
+                        ? darkMode
+                          ? "#777"
+                          : "#999"
+                        : "#ffd700",
                     }}
                   >
                     {note.message}
@@ -232,7 +198,7 @@ function Topbar({ onToggleSidebar }) {
           )}
         </div>
 
-        {/* 👤 Profile */}
+        {/* Profile */}
         {currentUser && (
           <div
             onClick={() => setShowDropdown(!showDropdown)}
@@ -250,10 +216,10 @@ function Topbar({ onToggleSidebar }) {
               style={{ width: "32px", height: "32px", borderRadius: "50%" }}
             />
             <div style={{ display: "flex", flexDirection: "column" }}>
-              <span style={{ fontWeight: "500", fontSize: "14px" }}>
+              <span style={{ fontWeight: "500", fontSize: "14px", color: darkMode ? "#fff" : "#000" }}>
                 {currentUser.name}
               </span>
-              <span style={{ fontSize: "11px", color: "#555" }}>
+              <span style={{ fontSize: "11px", color: darkMode ? "#bbb" : "#555" }}>
                 {currentUser.roles?.join(", ")}
               </span>
             </div>
@@ -264,19 +230,22 @@ function Topbar({ onToggleSidebar }) {
                   position: "absolute",
                   top: "110%",
                   right: 0,
-                  background: "white",
-                  border: "1px solid #ccc",
+                  background: darkMode ? "#222" : "white",
+                  border: darkMode ? "1px solid #444" : "1px solid #ccc",
                   borderRadius: "8px",
-                  boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                  boxShadow: darkMode
+                    ? "0 2px 8px #000"
+                    : "0 2px 8px rgba(0,0,0,0.15)",
                   zIndex: 100,
                   minWidth: "160px",
                   padding: "8px",
                   display: "flex",
                   flexDirection: "column",
                   gap: "8px",
+                  color: darkMode ? "#fff" : "#000",
                 }}
               >
-                {/* Settings Button */}
+                {/* Settings */}
                 <button
                   onClick={() => navigate("/settings")}
                   style={{
@@ -284,22 +253,16 @@ function Topbar({ onToggleSidebar }) {
                     padding: "10px",
                     borderRadius: "6px",
                     border: "none",
-                    backgroundColor: "#eee",
+                    backgroundColor: darkMode ? "#333" : "#eee",
+                    color: darkMode ? "#fff" : "#000",
                     cursor: "pointer",
-                    fontWeight: 500,
                     transition: "all 0.2s ease",
                   }}
-                  onMouseEnter={(e) =>
-                    (e.currentTarget.style.backgroundColor = "#ddd")
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.backgroundColor = "#eee")
-                  }
                 >
                   ⚙️ Settings
                 </button>
 
-                {/* Logout Button */}
+                {/* Logout */}
                 <button
                   onClick={handleLogout}
                   style={{
@@ -310,15 +273,8 @@ function Topbar({ onToggleSidebar }) {
                     backgroundColor: "#f44336",
                     color: "white",
                     cursor: "pointer",
-                    fontWeight: 500,
                     transition: "all 0.2s ease",
                   }}
-                  onMouseEnter={(e) =>
-                    (e.currentTarget.style.backgroundColor = "#d32f2f")
-                  }
-                  onMouseLeave={(e) =>
-                    (e.currentTarget.style.backgroundColor = "#f44336")
-                  }
                 >
                   🔒 Logout
                 </button>

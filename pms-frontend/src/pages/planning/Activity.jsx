@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from "react";
+import React, { useContext, useState } from "react";
 import { DataContext } from "../../context/DataContext";
 
 function Activities() {
@@ -24,9 +24,6 @@ function Activities() {
   const [editId, setEditId] = useState(null);
   const [showForm, setShowForm] = useState(false);
 
-  // --------------------------
-  // Form Handlers
-  // --------------------------
   const handleChange = (e) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
 
@@ -43,15 +40,12 @@ function Activities() {
     setShowForm(false);
   };
 
-  // --------------------------
-  // Project Status Calculation
-  // --------------------------
   const calculateProjectStatus = (project_id, updatedActivities) => {
     const projectActivities = updatedActivities.filter(
       (a) => Number(a.project_id) === Number(project_id)
     );
 
-    if (projectActivities.length === 0) return "pending";
+    if (!projectActivities.length) return "pending";
 
     const totalWeight = projectActivities.reduce(
       (sum, a) => sum + (a.weight || 0),
@@ -71,15 +65,13 @@ function Activities() {
 
   const updateProjectStatus = (project_id, updatedActivities) => {
     const newStatus = calculateProjectStatus(project_id, updatedActivities);
-    const updatedProjects = projects.map((p) =>
-      p.project_id === project_id ? { ...p, status: newStatus } : p
+    setProjects((prevProjects) =>
+      prevProjects.map((p) =>
+        p.project_id === project_id ? { ...p, status: newStatus } : p
+      )
     );
-    setProjects(updatedProjects);
   };
 
-  // --------------------------
-  // CRUD Operations using DataContext
-  // --------------------------
   const handleAdd = async () => {
     if (!formData.project_id || !formData.activity_name)
       return alert("Project and Activity Name are required!");
@@ -128,7 +120,6 @@ function Activities() {
       const updatedActivities = activities.filter((a) => a.activity_id !== id);
       setActivities(updatedActivities);
 
-      // Update project status for deleted activity
       const deletedActivity = activities.find((a) => a.activity_id === id);
       if (deletedActivity)
         updateProjectStatus(deletedActivity.project_id, updatedActivities);
@@ -150,14 +141,75 @@ function Activities() {
     setShowForm(true);
   };
 
+  // ===========================
+  // ✓ DONE BUTTON FUNCTION
+  // ===========================
+  const handleDone = async (activity) => {
+    if (!window.confirm("Mark this activity as COMPLETED?")) return;
+
+    const result = await updateActivity(activity.activity_id, {
+      ...activity,
+      status: "completed",
+    });
+
+    if (result.success) {
+      const updatedActivities = activities.map((a) =>
+        a.activity_id === activity.activity_id ? result.data : a
+      );
+      setActivities(updatedActivities);
+      updateProjectStatus(activity.project_id, updatedActivities);
+    } else {
+      alert(result.error);
+    }
+  };
+
+  // ===========================
+  // ✓ UNDO FUNCTION
+  // ===========================
+  const handleUndo = async (activity) => {
+    if (!window.confirm("Undo completion and revert to pending?")) return;
+
+    const result = await updateActivity(activity.activity_id, {
+      ...activity,
+      status: "pending",
+    });
+
+    if (result.success) {
+      const updatedActivities = activities.map((a) =>
+        a.activity_id === activity.activity_id ? result.data : a
+      );
+      setActivities(updatedActivities);
+      updateProjectStatus(activity.project_id, updatedActivities);
+    } else {
+      alert(result.error);
+    }
+  };
+
+  // ===========================
+  // ✓ STATUS BADGE COLORS
+  // ===========================
+  const renderStatusBadge = (status) => {
+    let background = "#999";
+
+    if (status === "pending") background = "#f4c542";       // Yellow
+    if (status === "in-progress") background = "#007bff";   // Blue
+    if (status === "completed") background = "#28a745";     // Green
+
+    return (
+      <span style={{ ...styles.statusBadge, backgroundColor: background }}>
+        {status}
+      </span>
+    );
+  };
+
   const getProjectTitle = (project_id) => {
     const project = projects.find((p) => p.project_id === Number(project_id));
     return project?.title || "-";
   };
 
-  // --------------------------
+  // ===========================
   // Styles
-  // --------------------------
+  // ===========================
   const styles = {
     overlay: {
       position: "fixed",
@@ -192,6 +244,24 @@ function Activities() {
       cursor: "pointer",
       fontWeight: "bold",
     },
+    buttonGreen: {
+      padding: "10px 18px",
+      borderRadius: "6px",
+      border: "none",
+      backgroundColor: "#28a745",
+      color: "#fff",
+      cursor: "pointer",
+      fontWeight: "bold",
+    },
+    buttonWarning: {
+      padding: "10px 18px",
+      borderRadius: "6px",
+      border: "none",
+      backgroundColor: "#ff9800",
+      color: "#fff",
+      cursor: "pointer",
+      fontWeight: "bold",
+    },
     buttonDanger: {
       padding: "10px 18px",
       borderRadius: "6px",
@@ -214,11 +284,22 @@ function Activities() {
     th: { padding: "12px", backgroundColor: "#f2f2f2", borderBottom: "2px solid #ddd" },
     td: { padding: "10px", borderBottom: "1px solid #ddd" },
     actionButtons: { display: "flex", gap: "8px" },
+
+    // ✓ STATUS BADGES
+    statusBadge: {
+      padding: "6px 12px",
+      borderRadius: "6px",
+      color: "#fff",
+      fontWeight: "bold",
+      display: "inline-block",
+      textTransform: "capitalize",
+    },
   };
 
   return (
     <div style={{ padding: "20px" }}>
-      <h2>Activity Management</h2>
+      <h3>Activities</h3>
+
       <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "10px" }}>
         <button style={styles.buttonAdd} onClick={() => setShowForm(true)}>
           + Add Activity
@@ -230,12 +311,7 @@ function Activities() {
           <div style={styles.sidebar}>
             <h3>{editId ? "Edit Activity" : "Add New Activity"}</h3>
 
-            <select
-              style={styles.select}
-              name="project_id"
-              value={formData.project_id}
-              onChange={handleChange}
-            >
+            <select style={styles.select} name="project_id" value={formData.project_id} onChange={handleChange}>
               <option value="">Select Project</option>
               {projects.map((p) => (
                 <option key={p.project_id} value={p.project_id}>
@@ -244,27 +320,9 @@ function Activities() {
               ))}
             </select>
 
-            <input
-              style={styles.input}
-              name="activity_name"
-              placeholder="Activity Name"
-              value={formData.activity_name}
-              onChange={handleChange}
-            />
-            <input
-              style={styles.input}
-              type="date"
-              name="start_date"
-              value={formData.start_date}
-              onChange={handleChange}
-            />
-            <input
-              style={styles.input}
-              type="date"
-              name="end_date"
-              value={formData.end_date}
-              onChange={handleChange}
-            />
+            <input style={styles.input} name="activity_name" placeholder="Activity Name" value={formData.activity_name} onChange={handleChange} />
+            <input style={styles.input} type="date" name="start_date" value={formData.start_date} onChange={handleChange} />
+            <input style={styles.input} type="date" name="end_date" value={formData.end_date} onChange={handleChange} />
 
             <label>Status:</label>
             <select style={styles.select} name="status" value={formData.status} onChange={handleChange}>
@@ -274,14 +332,7 @@ function Activities() {
             </select>
 
             <label>Weight:</label>
-            <input
-              style={styles.input}
-              type="number"
-              name="weight"
-              value={formData.weight}
-              onChange={handleChange}
-              min="1"
-            />
+            <input style={styles.input} type="number" name="weight" value={formData.weight} onChange={handleChange} min="1" />
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
               {editId ? (
@@ -313,6 +364,7 @@ function Activities() {
             <th style={styles.th}>Actions</th>
           </tr>
         </thead>
+
         <tbody>
           {activities.length > 0 ? (
             activities.map((a) => (
@@ -321,16 +373,33 @@ function Activities() {
                 <td style={styles.td}>{a.activity_name}</td>
                 <td style={styles.td}>{a.start_date?.split("T")[0]}</td>
                 <td style={styles.td}>{a.end_date?.split("T")[0]}</td>
-                <td style={styles.td}>{a.status}</td>
+
+                {/* STATUS BADGE */}
+                <td style={styles.td}>{renderStatusBadge(a.status)}</td>
+
                 <td style={styles.td}>{a.weight}</td>
+
                 <td style={styles.td}>
                   <div style={styles.actionButtons}>
+
                     <button style={styles.buttonPrimary} onClick={() => handleEdit(a)}>
                       Edit
                     </button>
+
+                    {a.status !== "completed" ? (
+                      <button style={styles.buttonGreen} onClick={() => handleDone(a)}>
+                        Done
+                      </button>
+                    ) : (
+                      <button style={styles.buttonWarning} onClick={() => handleUndo(a)}>
+                        Undo
+                      </button>
+                    )}
+
                     <button style={styles.buttonDanger} onClick={() => handleDelete(a.activity_id)}>
                       Delete
                     </button>
+
                   </div>
                 </td>
               </tr>

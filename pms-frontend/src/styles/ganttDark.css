@@ -1,0 +1,21 @@
+/* Dark mode Gantt overrides */
+.gantt_dark .gantt_grid_data,
+.gantt_dark .gantt_grid_head,
+.gantt_dark .gantt_scale_row,
+.gantt_dark .gantt_scale_cell,
+.gantt_dark .gantt_container {
+  background-color: #1e1e1e !important;
+  color: #ffffff !important;
+}
+
+.gantt_dark .gantt_task_line {
+  fill: #4caf50 !important; /* task bar color */
+}
+
+.gantt_dark .gantt_task_cell {
+  background-color: #2a2a2a !important;
+}
+
+.gantt_dark .gantt_marker {
+  stroke: #ff9800 !important; /* today marker */
+}

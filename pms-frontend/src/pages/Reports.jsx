@@ -172,7 +172,7 @@ const Reports = () => {
             style={{
               padding: "6px 12px",
               marginRight: "8px",
-              background: activeTab === tab ? "#4F46E5" : "#E5E7EB",
+              background: activeTab === tab ? "rgba(51, 22, 180, 1)" : "#E5E7EB",
               color: activeTab === tab ? "#fff" : "#111827",
               border: "none",
               borderRadius: "6px",
@@ -185,15 +185,10 @@ const Reports = () => {
       </div>
 
       {/* Custom Date Range */}
-      <div style={{ marginBottom: "20px", display: "flex", gap: "10px", alignItems: "center" }}>
-        <label>From: <input type="date" value={customStartDate} onChange={(e) => setCustomStartDate(e.target.value)} /></label>
-        <label>To: <input type="date" value={customEndDate} onChange={(e) => setCustomEndDate(e.target.value)} /></label>
-        <button onClick={() => setActiveTab("")} style={{ padding: "6px 12px", background: "#4F46E5", color: "#fff", borderRadius: "6px" }}>Apply</button>
-        <button onClick={() => { setCustomStartDate(""); setCustomEndDate(""); setActiveTab("daily"); }} style={{ padding: "6px 12px", borderRadius: "6px" }}>Reset</button>
-      </div>
+
 
       {/* Summary Cards */}
-      <div className="reports-summary-cards" style={{ display: "flex", gap: "16px", marginBottom: "20px" }}>
+      <div className="reports-summary-cards" style={{ display: "flex", gap: "16px", marginBottom: "5px" }}>
         <div className="reports-summary-card">
           <h3>Total Projects</h3>
           <p className="text-blue-600">{totalProjects}</p>

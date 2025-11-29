@@ -1,0 +1,85 @@
+/* =======================
+   Interactive Gantt: Minimal Pastel Style
+   ======================= */
+
+/* Task bars */
+.interactive-gantt .gantt-task-content {
+  border-radius: 12px;
+  font-weight: 500;
+  text-align: center;
+  color: #fff;
+  box-shadow: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Row background and separation */
+.interactive-gantt .gantt-task-row {
+  background-color: #f9fafb;
+  border-bottom: none;
+  transition: background-color 0.25s ease;
+}
+
+.interactive-gantt .gantt-task-row:nth-child(even) {
+  background-color: #f1f5f9;
+}
+
+/* Task bar hover (soft lift) */
+.interactive-gantt .gantt-task-content:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+}
+
+/* Left-hand task list */
+.interactive-gantt .gantt-list-cell {
+  font-weight: 500;
+  color: #374151;
+  padding-left: 12px;
+}
+
+.interactive-gantt.dark .gantt-list-cell {
+  color: #f9fafb;
+}
+
+/* Hide From–To columns */
+.interactive-gantt .gantt-list-cell:nth-child(2),
+.interactive-gantt .gantt-list-cell:nth-child(3),
+.interactive-gantt .gantt-list-header-cell:nth-child(2),
+.interactive-gantt .gantt-list-header-cell:nth-child(3) {
+  display: none;
+}
+
+/* Expand first column width */
+.interactive-gantt .gantt-list-cell:first-child {
+  width: 250px;
+}
+
+/* Soft pastel gradients for bars */
+.interactive-gantt .gantt-task-bar {
+  stroke: none;
+  fill-opacity: 1;
+}
+
+/* Selected bar highlight */
+.interactive-gantt .gantt-bar-selected {
+  filter: brightness(1.05);
+}
+
+/* Week headers vertical rotation */
+.react-gantt .gantt-header .gantt-table th div {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  height: 60px;
+  line-height: 1.2;
+  padding: 0 4px;
+}
+
+/* =======================
+   Row Hover Animation (Soft)
+   ======================= */
+
+/* Row hover (no scale — keeps alignment perfect) */
+.interactive-gantt .gantt-task-row:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+  cursor: pointer;
+}

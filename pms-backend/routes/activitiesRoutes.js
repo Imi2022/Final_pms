@@ -19,12 +19,12 @@ const { authenticate } = require('../middleware/authMiddleware');
 router.get('/', getActivities);
 
 // CREATE new activity (protected)
-router.post('/', authenticate, createActivity);
+router.post('/',  createActivity);
 
 // UPDATE activity by ID (protected)
-router.put('/:activity_id', authenticate, updateActivity);
+router.put('/:activity_id', updateActivity);
 
 // DELETE activity by ID (protected)
-router.delete('/:activity_id', authenticate, deleteActivity);
+router.delete('/:activity_id',  deleteActivity);
 
 module.exports = router;

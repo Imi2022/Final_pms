@@ -1,12 +1,18 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import AppWrapper from "./App";
-import "slick-carousel/slick/slick.css";       // Slick CSS
-import "slick-carousel/slick/slick-theme.css"; // Slick Theme CSS
+import { RBACProvider } from "./context/RBACContext"; 
+import { DataProvider } from "./context/DataContext"; // if you use this
+import "slick-carousel/slick/slick.css";       
+import "slick-carousel/slick/slick-theme.css"; 
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
-    <React.StrictMode>
+  <React.StrictMode>
+    <DataProvider>
+      <RBACProvider>
         <AppWrapper />
-    </React.StrictMode>
+      </RBACProvider>
+    </DataProvider>
+  </React.StrictMode>
 );

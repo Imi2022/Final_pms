@@ -5,7 +5,7 @@ import { useRBAC } from "../context/RBACContext";
 
 function Login() {
   const navigate = useNavigate();
-  const { setCurrentUser } = useRBAC(); // <-- use RBAC context
+  const { setCurrentUser } = useRBAC();
 
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
@@ -16,50 +16,95 @@ function Login() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setError("");
 
-    // Simple validation
     if (!formData.email || !formData.password) {
       setError("Email and password are required.");
       return;
     }
 
-    // Simulate login (replace with backend auth later)
-    // ✅ Super Admin shortcut
-    if (formData.email === "superadmin@example.com" && formData.password === "1234") {
+    // ------------------------------
+    // 1️⃣ Check for registered users (from Register.jsx)
+    // ------------------------------
+    const users = JSON.parse(localStorage.getItem("users") || "[]");
+
+    const registeredUser = users.find(
+      (u) =>
+        u.email.toLowerCase() === formData.email.toLowerCase() &&
+        u.password === formData.password
+    );
+
+    if (registeredUser) {
+      setCurrentUser({
+        id: Date.now(),
+        name: registeredUser.name,
+        roles: [registeredUser.role],
+        permissions:
+          registeredUser.role === "Admin"
+            ? ["add_project", "view_projects"]
+            : ["view_projects"],
+        isSuperAdmin: false,
+      });
+
+      navigate("/");
+      return;
+    }
+
+    // ------------------------------
+    // 2️⃣ Demo Super Admin
+    // ------------------------------
+    if (
+      formData.email === "superadmin@example.com" &&
+      formData.password === "1234"
+    ) {
       setCurrentUser({
         id: 1,
         name: "Super Admin",
         roles: ["Admin"],
-        permissions: ["*"], // full access
+        permissions: ["*"],
         isSuperAdmin: true,
       });
-      navigate("/"); // redirect to dashboard
+      navigate("/");
       return;
     }
 
-    // Regular admin/user
-    if (formData.email === "admin@example.com" && formData.password === "1234") {
+    // ------------------------------
+    // 3️⃣ Demo Admin User
+    // ------------------------------
+    if (
+      formData.email === "admin@example.com" &&
+      formData.password === "1234"
+    ) {
       setCurrentUser({
         id: 2,
         name: "Admin User",
         roles: ["Admin"],
-        permissions: ["add_project", "view_projects"], // example
+        permissions: ["add_project", "view_projects"],
       });
       navigate("/");
       return;
     }
 
-    if (formData.email === "user@example.com" && formData.password === "1234") {
+    // ------------------------------
+    // 4️⃣ Demo Normal User
+    // ------------------------------
+    if (
+      formData.email === "user@example.com" &&
+      formData.password === "1234"
+    ) {
       setCurrentUser({
         id: 3,
         name: "Normal User",
         roles: ["User"],
-        permissions: ["view_projects"], // limited
+        permissions: ["view_projects"],
       });
       navigate("/");
       return;
     }
 
+    // ------------------------------
+    // ❌ If nothing matches
+    // ------------------------------
     setError("Invalid email or password.");
   };
 
@@ -67,7 +112,9 @@ function Login() {
     <div style={styles.container}>
       <div style={styles.card}>
         <h2 style={{ marginBottom: "20px" }}>Login</h2>
+
         {error && <p style={styles.error}>{error}</p>}
+
         <form onSubmit={handleSubmit} style={styles.form}>
           <input
             type="email"
@@ -77,6 +124,7 @@ function Login() {
             onChange={handleChange}
             style={styles.input}
           />
+
           <input
             type="password"
             name="password"
@@ -85,15 +133,27 @@ function Login() {
             onChange={handleChange}
             style={styles.input}
           />
-          <button type="submit" style={styles.button}>
-            Login
-          </button>
+
+          <button type="submit" style={styles.button}>Login</button>
         </form>
+
+        <p style={{ textAlign: "center", marginTop: "15px" }}>
+          Don't have an account?{" "}
+          <span
+            onClick={() => navigate("/register")}
+            style={{ color: "#007bff", cursor: "pointer", fontWeight: "bold" }}
+          >
+            Register
+          </span>
+        </p>
       </div>
     </div>
   );
 }
 
+// ------------------------------
+// Styles
+// ------------------------------
 const styles = {
   container: {
     display: "flex",
